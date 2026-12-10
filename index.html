@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>清明上河图 · 1:1 沉浸式第一人称三维长卷</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.min.js",
+      "three/addons/loaders/GLTFLoader.js": "./vendor/three/loaders/GLTFLoader.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="canvas3d"></canvas>
+
+  <!-- 顶部宋风长卷 HUD 与工具栏 -->
+  <header id="hud-top" class="hud-panel hidden">
+    <div class="brand-area">
+      <span class="seal-badge">宋</span>
+      <div>
+        <div class="scroll-title">清明上河图 · 三维长卷</div>
+        <div class="zone-indicator" id="zone-indicator">当前所在：东郊春景</div>
+      </div>
+    </div>
+
+    <!-- 长卷缩略导览条 (自右向左对应东郊 -> 孙羊正店) -->
+    <div class="minimap-strip" id="minimap-strip" title="点击地标即刻入画直达">
+      <div class="minimap-track"></div>
+      <div class="minimap-player" id="minimap-player"></div>
+    </div>
+
+    <div class="toolbar">
+      <button class="tool-btn" id="btn-seals" title="风物印章收集">
+        印章 <span id="seal-count">0</span>/5
+      </button>
+      <button class="tool-btn" id="btn-lighting" title="切换时辰光影 (F)">
+        时辰：<span id="lighting-label">午后暖阳</span>
+      </button>
+      <button class="tool-btn" id="btn-lookmode" title="切换视角模式 (V)">
+        环视：<span id="lookmode-label">自由拖拽</span>
+      </button>
+      <button class="tool-btn" id="btn-audio" title="环境声景开关">
+        声景：<span id="audio-label">开</span>
+      </button>
+      <button class="tool-btn" id="btn-debug" title="碰撞体线框可视化 (F3)">
+        碰撞线框
+      </button>
+    </div>
+  </header>
+
+  <!-- 中央淡雅准星 (仅锁鼠模式下提示) -->
+  <div id="crosshair" class="hidden"></div>
+
+  <!-- 底部居中交互提示 -->
+  <div id="interact-prompt" class="hidden">
+    <span class="keycap">E</span>
+    <span id="interact-text">与人物交谈</span>
+  </div>
+
+  <!-- 宋风宣纸对话抽屉 -->
+  <section id="dialogue-box" class="hidden" aria-live="polite">
+    <div class="dialogue-header">
+      <div>
+        <span class="dialogue-name" id="dialogue-name">人物姓名</span>
+        <span class="dialogue-title" id="dialogue-title">身份称谓</span>
+      </div>
+      <button class="close-btn" id="dialogue-close" title="结束交谈 (Esc)">告辞 (Esc)</button>
+    </div>
+    <p class="dialogue-text" id="dialogue-text"></p>
+    <div class="dialogue-options" id="dialogue-options"></div>
+  </section>
+
+  <!-- 印章收集 Toast & 面板 -->
+  <div id="seal-toast" class="hidden"></div>
+  <aside id="seal-modal" class="hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>清明上河图 · 风物印章录</h3>
+        <button class="close-btn" id="seal-modal-close">关闭</button>
+      </div>
+      <div class="seal-grid" id="seal-grid"></div>
+    </div>
+  </aside>
+
+  <!-- 操作快捷键提示角标 -->
+  <footer id="controls-hint" class="hidden">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd> 漫步</span>
+    <span><kbd>Shift</kbd> 轻跑</span>
+    <span>左键拖拽 / <kbd>←</kbd><kbd>→</kbd> 平滑环视</span>
+    <span><kbd>E</kbd> 与人物交谈</span>
+    <span><kbd>V</kbd> 锁鼠模式</span>
+    <span><kbd>F</kbd> 时辰光影</span>
+    <span><kbd>F3</kbd> 碰撞体线框</span>
+  </footer>
+
+  <!-- 入画封面遮罩 -->
+  <div id="intro-overlay">
+    <div class="intro-scroll">
+      <div class="intro-stamp">北宋 · 汴京</div>
+      <h1>清明上河图</h1>
+      <p class="intro-subtitle">一比一三维长卷 · 第一人称沉浸体验</p>
+      <div class="intro-desc">
+        自东郊柳堤起步，循汴河码头、踏贯木虹桥、穿汴京城门，直至孙羊正店。
+        全程采用<b>零晃动稳定视角</b>与<b>高度感知实体防穿模碰撞</b>，可与十三位画中人物对话并集齐五枚风物印章。
+      </div>
+      <div class="loading-status" id="loading-status">正在雕琢三维宋代建筑与舟船模型…</div>
+      <button id="btn-enter" disabled>载入画卷中…</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

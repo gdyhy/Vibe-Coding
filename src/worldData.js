@@ -9,7 +9,7 @@
  *  -Math.PI / 2 -> 面向 +X (东/出城方向)
  */
 
-import { getRiverCenterZ, getRiverTangentAngle, WATER_Y } from './terrain.js';
+import { getHongqiaoDeckHeight, getRiverCenterZ, getRiverTangentAngle, WATER_Y } from './terrain.js';
 
 export const TOUR_BOOKMARKS = [
   {
@@ -75,6 +75,7 @@ export function buildWorldPlacements() {
   const props = [];
   const boats = [];
   const trees = [];
+  const shrubs = [];
   const plaques = [];
 
   // =========================================================
@@ -154,15 +155,29 @@ export function buildWorldPlacements() {
     });
   }
 
-  // 东郊牛车与清明花轿 (置于路侧，保留 >= 5m 宽畅通主道)
+  // 东郊牛车、运炭毛驴队与清明花轿 (置于路侧，保留 >= 5m 宽畅通主道)
   props.push({
     id: 'ox_cart_east',
     model: 'ox_cart.glb',
-    x: 128.0,
-    z: -4.2,
+    x: 133.5,
+    z: -4.8,
     rotY: Math.PI / 2,
     radius: 1.5,
   });
+  for (const [idx, dx, dz, drot] of [
+    [1, 126.5, -4.2, Math.PI / 2],
+    [2, 124.2, -3.5, Math.PI / 2 - 0.14],
+    [3, 121.8, -4.2, Math.PI / 2 + 0.1],
+  ]) {
+    props.push({
+      id: `donkey_east_${idx}`,
+      model: 'donkey_charcoal.glb',
+      x: dx,
+      z: dz,
+      rotY: drot,
+      radius: 0.72,
+    });
+  }
   props.push({
     id: 'sedan_east',
     model: 'sedan_chair.glb',
@@ -185,15 +200,16 @@ export function buildWorldPlacements() {
     buildings.push({ ...b, colliderMode: 'solid' });
   }
 
-  // 码头市井茶棚摊位 (路南侧 z=5.8，不挡主道)
-  for (const sx of [72.0, 56.0, 42.0]) {
+  // 码头市井茶棚摊位 (路南侧 z=5.4，不挡主道亦不贴墙)
+  for (const sx of [72.0, 56.5, 43.0]) {
     props.push({
       id: `dock_stall_${sx}`,
       model: 'market_stall.glb',
       x: sx,
-      z: 6.2,
+      z: 5.4,
       rotY: 0.0,
-      radius: 1.4,
+      scale: 0.78,
+      radius: 1.15,
     });
   }
 
@@ -223,19 +239,19 @@ export function buildWorldPlacements() {
   // =========================================================
   // 四、虹桥飞渡段 (X: -32 .. +30)
   // =========================================================
-  // 桥下放倒桅杆惊险过桥大漕船 (总高 < 3.5m，桥底净高 4.45m)
+  // 桥下放倒桅杆惊险过桥大漕船 (居于虹桥拱顶正下方 x=0，净空充裕绝不蹭梁)
   {
-    const bx = 2.2;
+    const bx = 0.0;
     const bz = getRiverCenterZ(bx);
     const ang = getRiverTangentAngle(bx);
     boats.push({
       id: 'boat_hongqiao_hero',
       model: 'canal_bridge_boat.glb',
       x: bx,
-      y: WATER_Y - 0.12,
+      y: WATER_Y - 0.22,
       z: bz,
       rotY: Math.PI / 2 - ang,
-      bobAmp: 0.03,
+      bobAmp: 0.025,
       bobPhase: 0.4,
     });
   }
@@ -268,22 +284,43 @@ export function buildWorldPlacements() {
   props.push({
     id: 'hongqiao_east_stall',
     model: 'market_stall.glb',
-    x: 19.5,
-    z: 5.5,
+    x: 17.2,
+    z: 4.3,
     rotY: 0.0,
-    radius: 1.35,
+    scale: 0.72,
+    radius: 1.05,
   });
 
-  // 虹桥桥面上两侧小摊 (紧贴栏杆内侧 z = -2.35 / +2.35，保证中间 3.5m 桥道完全畅通)
+  // 虹桥桥面上两侧小摊 + 文武官员轿马争道名场面 (严格避开 ±2.94 栏杆并随桥拱坡度贴地，保留中央 2.2m+ 畅通步行道)
   props.push({
     id: 'bridge_scissors_stall',
     model: 'market_stall.glb',
-    x: -3.5,
-    z: -2.25,
+    x: -2.2,
+    z: -1.75,
     rotY: Math.PI,
-    scale: 0.72,
+    scale: 0.48,
     onBridge: true,
-    radius: 0.85,
+    radius: 0.58,
+  });
+  props.push({
+    id: 'bridge_clash_sedan',
+    model: 'sedan_chair.glb',
+    x: 2.4,
+    z: 1.90,
+    rotY: Math.PI / 2,
+    scale: 0.68,
+    onBridge: true,
+    radius: 0.68,
+  });
+  props.push({
+    id: 'bridge_clash_horse',
+    model: 'horse_official.glb',
+    x: -1.8,
+    z: 1.90,
+    rotY: -Math.PI / 2,
+    scale: 0.82,
+    onBridge: true,
+    radius: 0.65,
   });
 
   // 虹桥西桥头商铺
@@ -363,18 +400,19 @@ export function buildWorldPlacements() {
     id: 'city_well',
     model: 'props_well.glb',
     x: -109.5,
-    z: 6.2,
+    z: 6.8,
     rotY: 0.0,
     radius: 0.85,
   });
-  for (const sx of [-94.0, -110.0, -126.0]) {
+  for (const sx of [-94.0, -104.0, -125.0]) {
     props.push({
       id: `city_stall_${sx}`,
       model: 'market_stall.glb',
       x: sx,
-      z: 6.4,
+      z: 5.2,
       rotY: 0.0,
-      radius: 1.3,
+      scale: 0.78,
+      radius: 1.15,
     });
   }
 
@@ -391,54 +429,157 @@ export function buildWorldPlacements() {
   // =========================================================
   // 七、宋代书法牌匾与招幌 (精准贴挂在对应店铺前方)
   // =========================================================
+  const stallSlope = Math.atan2(getHongqiaoDeckHeight(-2.1) - getHongqiaoDeckHeight(-2.3), 0.2);
+  const stallApronY = 0.60 * 0.48;
+  const stallPlaqueX = -2.2 - Math.sin(stallSlope) * stallApronY;
+  const stallPlaqueY = getHongqiaoDeckHeight(-2.2) - 0.02 + Math.cos(stallSlope) * stallApronY;
+
   plaques.push(
-    { text: '孫羊正店', x: -120.0, y: 5.85, z: -7.02, rotY: 0.0, w: 3.5, h: 1.0, bg: '#26170e', fg: '#f6df96' },
-    { text: '新酒', x: -114.8, y: 7.2, z: -6.2, rotY: Math.PI / 2, w: 0.9, h: 2.1, vertical: true, bg: '#7f1f19', fg: '#f5e6bf' },
-    { text: '趙太丞家', x: -88.0, y: 3.35, z: -7.8, rotY: 0.0, w: 2.4, h: 0.72, bg: '#2c1e14', fg: '#efd796' },
-    { text: '治酒所傷真方集香丸', x: -84.6, y: 2.8, z: -7.8, rotY: 0.0, w: 0.65, h: 2.2, vertical: true, bg: '#e5d4b2', fg: '#2b1e16' },
-    { text: '香藥鋪', x: -88.0, y: 3.35, z: 7.8, rotY: Math.PI, w: 2.1, h: 0.70, bg: '#2c1e14', fg: '#efd796' },
-    { text: '久住王員外家', x: -102.0, y: 4.1, z: -7.9, rotY: 0.0, w: 2.8, h: 0.75, bg: '#2c1e14', fg: '#efd796' },
-    { text: '十千脚店', x: 24.0, y: 4.1, z: 6.7, rotY: Math.PI, w: 2.6, h: 0.75, bg: '#2b1b12', fg: '#f4dc95' },
-    { text: '王家刀剪', x: -3.5, y: 2.85, z: -1.65, rotY: 0.0, w: 1.4, h: 0.48, bg: '#302016', fg: '#f1da9a' },
-    { text: '汴京城', x: -64.8, y: 6.1, z: 0.0, rotY: Math.PI / 2, w: 2.8, h: 0.95, bg: '#2e1e15', fg: '#f7df91' },
-    { text: '宣德坊', x: -137.7, y: 5.85, z: 0.0, rotY: Math.PI / 2, w: 2.7, h: 0.88, bg: '#26170e', fg: '#f7df91' }
+    {
+      text: '孫羊正店', x: -120.0, y: 5.85, z: -6.995, rotY: 0.0,
+      mount: 'wall', anchorX: -120.0, anchorY: 5.85, anchorZ: -7.065,
+      w: 3.5, h: 1.0, bg: '#26170e', fg: '#f6df96',
+    },
+    {
+      text: '新酒', x: -112.15, y: 6.45, z: -6.5, rotY: Math.PI / 2,
+      mount: 'pole', anchorX: -113.3, anchorY: 5.30, anchorZ: -9.30,
+      w: 0.9, h: 2.1, vertical: true, bg: '#7f1f19', fg: '#f5e6bf',
+    },
+    // Cottage purlins sit 3.4525 m out from each origin, above the awning.
+    {
+      text: '趙太丞家', x: -88.0, y: 2.20, z: -7.55, rotY: 0.0,
+      mount: 'eave_hang', anchorX: -88.0, anchorY: 2.48, anchorZ: -8.32, eaveY: 3.20,
+      w: 2.4, h: 0.72, bg: '#2c1e14', fg: '#efd796',
+    },
+    // Keep the street-edge sign and its cross-arm below the clinic rafters.
+    {
+      text: '治酒所傷真方集香丸', x: -84.6, y: 2.25, z: -7.45, rotY: 0.0,
+      mount: 'post', anchorX: -84.20, anchorZ: -7.31,
+      w: 0.65, h: 1.52, vertical: true, bg: '#e5d4b2', fg: '#2b1e16',
+    },
+    {
+      text: '香藥鋪', x: -88.0, y: 2.20, z: 7.55, rotY: Math.PI,
+      mount: 'eave_hang', anchorX: -88.0, anchorY: 2.48, anchorZ: 8.32, eaveY: 3.20,
+      w: 2.1, h: 0.70, bg: '#2c1e14', fg: '#efd796',
+    },
+    // The two-story shops have their front purlins 4.51 m out.
+    {
+      text: '久住王員外家', x: -102.0, y: 2.30, z: -7.29, rotY: 0.0,
+      mount: 'eave_hang', anchorX: -102.0, anchorY: 2.60, anchorZ: -8.42, eaveY: 3.39,
+      w: 2.8, h: 0.75, bg: '#2c1e14', fg: '#efd796',
+    },
+    {
+      text: '十千脚店', x: 24.0, y: 2.30, z: 6.09, rotY: Math.PI,
+      mount: 'eave_hang', anchorX: 24.0, anchorY: 2.60, anchorZ: 7.22, eaveY: 3.39,
+      w: 2.6, h: 0.75, bg: '#2b1b12', fg: '#f4dc95',
+    },
+    {
+      text: '王家刀剪',
+      x: stallPlaqueX,
+      y: stallPlaqueY,
+      z: -1.405,
+      rotY: 0.0,
+      rotZ: stallSlope,
+      mount: 'counter', anchorX: stallPlaqueX, anchorY: stallPlaqueY, anchorZ: -1.47,
+      w: 1.08,
+      h: 0.30,
+      bg: '#302016',
+      fg: '#f1da9a',
+    },
+    {
+      text: '汴京城', x: -64.92, y: 7.25, z: 0.0, rotY: Math.PI / 2,
+      mount: 'wall', anchorX: -65.015, anchorY: 7.25, anchorZ: 0.0,
+      w: 2.8, h: 0.95, thickness: 0.045, bg: '#2e1e15', fg: '#f7df91',
+    },
+    {
+      text: '宣德坊', x: -137.83, y: 5.95, z: 0.0, rotY: Math.PI / 2,
+      mount: 'wall', anchorX: -137.9, anchorY: 5.95, anchorZ: 0.0,
+      w: 2.7, h: 0.88, bg: '#26170e', fg: '#f7df91',
+    },
   );
 
   // =========================================================
-  // 八、古垂柳与郊野古树 (避开道路 |z|<6、避开河道)
+  // 八、古垂柳与郊野古树 (避开道路 |z|<6、避开河道、严禁与房屋/摊位/人物重叠)
   // =========================================================
+  const BUILDING_FOOTPRINTS = {
+    'thatched_cottage.glb': { hx: 4.45, hz: 3.62, lcz: 0.0 },
+    'song_cottage_shop.glb': { hx: 4.65, hz: 4.00, lcz: -0.16 },
+    'song_shop_house.glb': { hx: 5.80, hz: 4.84, lcz: -0.15 },
+    'sunyang_tavern.glb': { hx: 8.55, hz: 6.80, lcz: -0.78 },
+    'city_gate.glb': { hx: 5.42, hz: 14.0, lcz: 0.0 },
+    'city_wall_segment.glb': { hx: 5.25, hz: 8.0, lcz: 0.0 },
+    'archway_paifang.glb': { hx: 5.70, hz: 1.20, lcz: 0.0 },
+    'hongqiao_bridge.glb': { hx: 16.50, hz: 3.50, lcz: 0.0 },
+  };
+
+  const overlapsBuilding = (x, z, margin) => {
+    for (const b of buildings) {
+      const fp = BUILDING_FOOTPRINTS[b.model];
+      if (!fp) continue;
+      const sc = b.scale || 1.0;
+      const rot = b.rotY || 0;
+      const c = Math.cos(rot);
+      const s = Math.sin(rot);
+      const cx = b.x + fp.lcz * sc * s;
+      const cz = b.z + fp.lcz * sc * c;
+      const dx = x - cx;
+      const dz = z - cz;
+      const lx = dx * c - dz * s;
+      const lz = dx * s + dz * c;
+      if (Math.abs(lx) < fp.hx * sc + margin && Math.abs(lz) < fp.hz * sc + margin) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const overlapsPropOrNpc = (x, z, minDist) => {
+    const d2 = minDist * minDist;
+    for (const p of props) {
+      const dx = x - p.x;
+      const dz = z - p.z;
+      if (dx * dx + dz * dz < d2) return true;
+    }
+    for (const n of HISTORICAL_NPCS) {
+      const dx = x - n.x;
+      const dz = z - n.z;
+      if (dx * dx + dz * dz < d2) return true;
+    }
+    return false;
+  };
+
   const treeCandidates = [
-    // 东郊柳林 (双侧路缘与南北合围)
-    { model: 'song_willow_tree.glb', x: 140, z: 9.0, s: 1.05 },
-    { model: 'song_pine_tree.glb', x: 142, z: -8.5, s: 1.1 },
-    { model: 'song_willow_tree.glb', x: 130, z: -8.0, s: 1.0 },
-    { model: 'song_willow_tree.glb', x: 120, z: 9.5, s: 1.1 },
-    { model: 'song_pine_tree.glb', x: 112, z: -9.0, s: 1.0 },
-    { model: 'song_willow_tree.glb', x: 103, z: -9.5, s: 1.05 },
-    { model: 'song_willow_tree.glb', x: 95, z: 10.5, s: 1.0 },
-    // 汴河岸畔垂柳 (紧邻驳岸但不挡栈桥)
-    { model: 'song_willow_tree.glb', x: 84, z: -5.8, s: 1.05 },
-    { model: 'song_willow_tree.glb', x: 67, z: -5.6, s: 1.0 },
-    { model: 'song_willow_tree.glb', x: 50, z: -5.6, s: 1.1 },
-    { model: 'song_willow_tree.glb', x: 34, z: -5.8, s: 1.05 },
-    { model: 'song_willow_tree.glb', x: 18, z: 9.0, s: 1.0 },
-    { model: 'song_willow_tree.glb', x: -20, z: -7.5, s: 1.05 },
-    { model: 'song_willow_tree.glb', x: -34, z: 8.5, s: 1.1 },
+    // 东郊柳林与古树 (精确避让四座农舍檐口)
+    { model: 'song_willow_tree.glb', x: 140.5, z: 9.2, s: 1.05 },
+    { model: 'song_cypress_tree.glb', x: 141.5, z: -9.5, s: 1.1 },
+    { model: 'song_willow_tree.glb', x: 135.5, z: -11.5, s: 1.0 },
+    { model: 'song_willow_tree.glb', x: 124.5, z: 14.5, s: 1.05 },
+    { model: 'song_pine_tree.glb', x: 112.0, z: -9.5, s: 1.0 },
+    { model: 'song_cypress_tree.glb', x: 102.5, z: -10.5, s: 1.05 },
+    { model: 'song_willow_tree.glb', x: 89.5, z: 11.8, s: 1.0 },
+    // 汴河岸畔垂柳与古树 (紧邻驳岸但不挡栈桥，避开商铺与摊位)
+    { model: 'song_willow_tree.glb', x: 84.0, z: -5.8, s: 1.05 },
+    { model: 'song_cypress_tree.glb', x: 67.0, z: -5.6, s: 1.0 },
+    { model: 'song_willow_tree.glb', x: 50.0, z: -5.6, s: 1.1 },
+    { model: 'song_willow_tree.glb', x: 34.0, z: -5.8, s: 1.05 },
+    { model: 'song_pine_tree.glb', x: 31.8, z: 16.5, s: 1.0 },
+    { model: 'song_willow_tree.glb', x: -16.5, z: -13.2, s: 1.05 },
+    { model: 'song_cypress_tree.glb', x: -34.0, z: 9.5, s: 1.1 },
     // 护城河外岸柳树
-    { model: 'song_willow_tree.glb', x: -48, z: 10.0, s: 1.0 },
-    { model: 'song_willow_tree.glb', x: -48, z: -10.5, s: 1.05 },
-    // 南北远景森林线 (构成天然绿色轮廓边界)
-    ...Array.from({ length: 16 }, (_, i) => ({
-      model: i % 2 === 0 ? 'song_pine_tree.glb' : 'song_willow_tree.glb',
-      x: -50 + i * 13,
-      z: 24 + (i % 3) * 3.5,
-      s: 1.15 + (i % 2) * 0.2,
+    { model: 'song_willow_tree.glb', x: -49.5, z: 15.5, s: 1.0 },
+    { model: 'song_willow_tree.glb', x: -48.0, z: -10.5, s: 1.05 },
+    // 南北远景森林线 (多层次林带：混植垂柳、古槐与古树)
+    ...Array.from({ length: 24 }, (_, i) => ({
+      model: i % 3 === 0 ? 'song_pine_tree.glb' : i % 3 === 1 ? 'song_willow_tree.glb' : 'song_cypress_tree.glb',
+      x: -54 + i * 8.6,
+      z: 22 + (i % 4) * 3.4,
+      s: 1.05 + (i % 3) * 0.18,
     })),
-    ...Array.from({ length: 14 }, (_, i) => ({
-      model: i % 2 === 0 ? 'song_willow_tree.glb' : 'song_pine_tree.glb',
-      x: -40 + i * 13.5,
-      z: -32 - (i % 2) * 3.0,
-      s: 1.15 + (i % 2) * 0.18,
+    ...Array.from({ length: 20 }, (_, i) => ({
+      model: i % 3 === 0 ? 'song_willow_tree.glb' : i % 3 === 1 ? 'song_pine_tree.glb' : 'song_cypress_tree.glb',
+      x: -44 + i * 9.5,
+      z: -30 - (i % 3) * 3.2,
+      s: 1.05 + (i % 3) * 0.16,
     })),
   ];
 
@@ -446,6 +587,8 @@ export function buildWorldPlacements() {
     const t = treeCandidates[i];
     const rcz = getRiverCenterZ(t.x);
     if (Math.abs(t.z - rcz) < 9.5) continue; // 严防树木落入汴河水中
+    if (overlapsBuilding(t.x, t.z, 3.2 * t.s)) continue; // 严防树冠穿房
+    if (overlapsPropOrNpc(t.x, t.z, 2.5)) continue;
     trees.push({
       id: `tree_${i}`,
       model: t.model,
@@ -457,7 +600,29 @@ export function buildWorldPlacements() {
     });
   }
 
-  return { buildings, props, boats, trees, plaques };
+  // 郊野路缘、农舍篱笆与河岸加密低矮立体灌木花丛 (song_shrub_cluster.glb, 严格避开全部建筑、摊位、人物、行道与水体)
+  for (let x = -46; x <= 144; x += 4.2) {
+    const rcz = getRiverCenterZ(x);
+    for (const side of [-1, 1]) {
+      const sz = side * (6.2 + ((Math.abs(x) * 1.7) % 6.5));
+      if (Math.abs(sz) < 5.6) continue;
+      if (Math.abs(sz - rcz) < 9.6) continue;
+      if (Math.abs(x) < 20 && Math.abs(sz) < 7.0) continue;
+      const sc = 0.85 + ((Math.abs(Math.round(x)) * 7) % 5) * 0.12;
+      if (overlapsBuilding(x, sz, 1.55 * sc)) continue;
+      if (overlapsPropOrNpc(x, sz, 1.8)) continue;
+      shrubs.push({
+        id: `shrub_${x.toFixed(1)}_${side}`,
+        model: 'song_shrub_cluster.glb',
+        x,
+        z: sz,
+        rotY: (x * 0.9 + side) % (Math.PI * 2),
+        scale: sc,
+      });
+    }
+  }
+
+  return { buildings, props, boats, trees, shrubs, plaques };
 }
 
 /**
@@ -627,9 +792,9 @@ export const HISTORICAL_NPCS = [
     name: '王家刀剪 · 王二剪',
     role: 'merchant',
     title: '虹桥桥面百货摊主',
-    x: -2.2,
-    z: -1.7,
-    rotY: 0.0,
+    x: -4.0,
+    z: -1.70,
+    rotY: 0.35,
     sealId: 'seal_bridge',
     nodes: {
       start: {
@@ -655,8 +820,8 @@ export const HISTORICAL_NPCS = [
     name: '说书先生 · 刘半仙',
     role: 'scholar',
     title: '虹桥东坡茶摊说书人',
-    x: 19.2,
-    z: 3.6,
+    x: 19.6,
+    z: 3.1,
     rotY: Math.PI * 0.85,
     sealId: 'seal_bridge',
     nodes: {
@@ -679,7 +844,7 @@ export const HISTORICAL_NPCS = [
     role: 'merchant',
     title: '十千脚店跑堂',
     x: 24.0,
-    z: 5.2,
+    z: 4.8,
     rotY: Math.PI,
     sealId: 'seal_bridge',
     nodes: {
@@ -806,33 +971,33 @@ export const HISTORICAL_NPCS = [
 ];
 
 /**
- * 20 位沿街漫步的市井行人路径 (全部位于安全道路与桥面，绝不穿墙/落水)
+ * 20 位沿街漫步的多样化市井行人路径 (6 类独立服饰面貌，绝不千人一面)
  */
 export const WALKING_CITIZEN_PATHS = [
   // 东郊路行人
-  { role: 'boatman', z: -0.8, minX: 98, maxX: 138, speed: 1.1, phase: 0.1 },
-  { role: 'merchant', z: 1.6, minX: 96, maxX: 135, speed: 1.0, phase: 1.9 },
-  { role: 'scholar', z: 0.4, minX: 100, maxX: 130, speed: 0.9, phase: 3.1 },
+  { model: 'citizen_peddler.glb', z: -0.8, minX: 98, maxX: 138, speed: 1.1, phase: 0.1 },
+  { model: 'citizen_lady.glb', z: 1.6, minX: 96, maxX: 135, speed: 0.95, phase: 1.9 },
+  { model: 'citizen_monk.glb', z: 0.4, minX: 100, maxX: 130, speed: 0.9, phase: 3.1 },
   // 汴河码头街行人
-  { role: 'boatman', z: -1.6, minX: 34, maxX: 84, speed: 1.25, phase: 0.5 },
-  { role: 'merchant', z: 1.4, minX: 36, maxX: 82, speed: 1.1, phase: 2.3 },
-  { role: 'boatman', z: 2.6, minX: 40, maxX: 80, speed: 1.3, phase: 4.1 },
-  { role: 'scholar', z: -0.2, minX: 35, maxX: 78, speed: 0.95, phase: 5.2 },
-  // 跨虹桥往来行人 (y 自动随 getWalkableHeight 抬升至桥顶!)
-  { role: 'scholar', z: 1.1, minX: -19, maxX: 20, speed: 1.05, phase: 0.8 },
-  { role: 'merchant', z: -0.5, minX: -18, maxX: 21, speed: 1.15, phase: 2.7 },
-  { role: 'boatman', z: 1.6, minX: -17, maxX: 18, speed: 1.25, phase: 4.6 },
-  // 城门内外通行人群 (穿过中央 7.2m 门洞!)
-  { role: 'merchant', z: 1.2, minX: -86, maxX: -38, speed: 1.2, phase: 0.3 },
-  { role: 'boatman', z: -0.6, minX: -84, maxX: -40, speed: 1.3, phase: 2.1 },
-  { role: 'scholar', z: 1.8, minX: -82, maxX: -42, speed: 1.0, phase: 3.9 },
+  { model: 'citizen_porter.glb', z: -1.6, minX: 34, maxX: 84, speed: 1.25, phase: 0.5 },
+  { model: 'citizen_artisan.glb', z: 1.4, minX: 36, maxX: 82, speed: 1.1, phase: 2.3 },
+  { model: 'citizen_peddler.glb', z: 2.6, minX: 40, maxX: 80, speed: 1.2, phase: 4.1 },
+  { model: 'citizen_scholar.glb', z: -0.2, minX: 35, maxX: 78, speed: 0.95, phase: 5.2 },
+  // 跨虹桥往来行人走桥面中央，避开两侧摊位和轿马。
+  { model: 'citizen_scholar.glb', z: -0.35, minX: -19, maxX: 20, speed: 1.05, phase: 0.8 },
+  { model: 'citizen_lady.glb', z: 0.22, minX: -18, maxX: 21, speed: 1.0, phase: 2.7 },
+  { model: 'citizen_porter.glb', z: 0.65, minX: -17, maxX: 18, speed: 1.2, phase: 4.6 },
+  // 城门内外通行人群
+  { model: 'citizen_peddler.glb', z: 1.2, minX: -86, maxX: -38, speed: 1.15, phase: 0.3 },
+  { model: 'citizen_monk.glb', z: -0.6, minX: -84, maxX: -40, speed: 1.0, phase: 2.1 },
+  { model: 'citizen_scholar.glb', z: 1.8, minX: -82, maxX: -42, speed: 1.0, phase: 3.9 },
   // 汴京城内繁华大街行人
-  { role: 'scholar', z: -1.8, minX: -135, maxX: -80, speed: 1.1, phase: 1.2 },
-  { role: 'merchant', z: 2.0, minX: -134, maxX: -82, speed: 1.15, phase: 2.9 },
-  { role: 'boatman', z: 0.3, minX: -132, maxX: -85, speed: 1.25, phase: 4.4 },
-  { role: 'scholar', z: -2.6, minX: -130, maxX: -88, speed: 0.95, phase: 5.5 },
-  { role: 'merchant', z: 3.1, minX: -133, maxX: -86, speed: 1.05, phase: 0.7 },
+  { model: 'citizen_lady.glb', z: -1.8, minX: -135, maxX: -80, speed: 1.0, phase: 1.2 },
+  { model: 'citizen_artisan.glb', z: 2.0, minX: -134, maxX: -82, speed: 1.15, phase: 2.9 },
+  { model: 'citizen_peddler.glb', z: 0.3, minX: -132, maxX: -85, speed: 1.2, phase: 4.4 },
+  { model: 'citizen_scholar.glb', z: -2.6, minX: -130, maxX: -88, speed: 0.95, phase: 5.5 },
+  { model: 'citizen_monk.glb', z: 3.1, minX: -133, maxX: -86, speed: 1.05, phase: 0.7 },
   // 码头栈桥来回扛货脚夫
-  { role: 'boatman', x: 59.5, minZ: -10.8, maxZ: -5.2, axis: 'z', speed: 1.0, phase: 1.4 },
-  { role: 'boatman', x: 76.5, minZ: -10.8, maxZ: -5.2, axis: 'z', speed: 0.95, phase: 3.6 },
+  { model: 'citizen_porter.glb', x: 59.5, minZ: -10.8, maxZ: -5.2, axis: 'z', speed: 1.0, phase: 1.4 },
+  { model: 'citizen_artisan.glb', x: 76.5, minZ: -10.8, maxZ: -5.2, axis: 'z', speed: 0.95, phase: 3.6 },
 ];

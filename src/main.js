@@ -1,9 +1,15 @@
 /**
  * 《清明上河图》1:1 第一人称三维漫游主入口
+ * 集成电影级 PBR + IBL + GLSL 水面 + EffectComposer (UnrealBloomPass) 后处理
  */
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SongSoundscape } from './audio.js';
 import { CollisionWorld } from './collision.js';
+import { GrassSystem } from './grassSystem.js';
 import { NpcManager } from './npcs.js';
 import { FirstPersonController } from './playerController.js';
 import { LIGHTING_PRESETS, SceneBuilder } from './sceneBuilder.js';
@@ -22,16 +28,36 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.04;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 
-// 严格保证 camera.near (0.08) << PLAYER_RADIUS (0.45)，根治近裁面穿模黑洞
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 280);
+// 严格保证 camera.near (0.08) << PLAYER_RADIUS (0.45)，同时设 far=650 防止全景天穹被远裁面切出半圆
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 650);
+
+// 后处理管线: 场景渲染 -> 柔和电影 Bloom -> 色调映射输出
+let composer = null;
+let bloomPass = null;
+try {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.16,
+    0.45,
+    0.90
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+} catch (err) {
+  console.warn('EffectComposer 初始化回退基础渲染:', err);
+  composer = null;
+}
 
 const sceneBuilder = new SceneBuilder(scene, renderer);
 const collisionWorld = new CollisionWorld();
+const grassSystem = new GrassSystem(scene);
 const soundscape = new SongSoundscape();
 const npcManager = new NpcManager(scene, sceneBuilder);
 const controller = new FirstPersonController(camera, canvas, collisionWorld, {
@@ -73,7 +99,6 @@ const LIGHTING_ORDER = ['noon', 'morning', 'dusk'];
 let lightingIdx = 0;
 let debugCollidersVisible = false;
 let activeDialogueNpc = null;
-let activeDialogueNodeKey = null;
 let entered = false;
 
 // 构建顶部五段长卷书签节点 (按古画传统自右向左展开: 东郊在右, 孙羊正店在左)
@@ -134,7 +159,6 @@ function renderDialogueNode(npc, nodeKey) {
     return;
   }
   activeDialogueNpc = npc;
-  activeDialogueNodeKey = nodeKey;
   dialogueName.textContent = npc.name;
   dialogueTitle.textContent = npc.title;
   dialogueText.textContent = node.text;
@@ -167,15 +191,24 @@ function openDialogue(npc) {
 
 function closeDialogue() {
   activeDialogueNpc = null;
-  activeDialogueNodeKey = null;
   dialogueBox.classList.add('hidden');
   controller.setDialogueFrozen(false);
 }
 
+function applyPresetAndBloom(key) {
+  const preset = sceneBuilder.applyLightingPreset(key);
+  grassSystem.applyLighting(preset);
+  lightingLabel.textContent = preset.label;
+  if (bloomPass) {
+    bloomPass.strength = preset.bloomStrength;
+    bloomPass.threshold = preset.bloomThreshold;
+  }
+  return preset;
+}
+
 function cycleLighting() {
   lightingIdx = (lightingIdx + 1) % LIGHTING_ORDER.length;
-  const preset = sceneBuilder.applyLightingPreset(LIGHTING_ORDER[lightingIdx]);
-  lightingLabel.textContent = preset.label;
+  applyPresetAndBloom(LIGHTING_ORDER[lightingIdx]);
 }
 
 function toggleDebugColliders() {
@@ -184,7 +217,6 @@ function toggleDebugColliders() {
   btnDebug.classList.toggle('active', debugCollidersVisible);
 }
 
-// 绑定 UI 按钮与快捷键
 document.getElementById('btn-lighting').addEventListener('click', cycleLighting);
 document.getElementById('btn-lookmode').addEventListener('click', () => {
   controller.togglePointerLockMode();
@@ -237,9 +269,17 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(w, h);
+  if (composer) {
+    composer.setSize(w, h);
+  }
+  if (bloomPass) {
+    bloomPass.resolution.set(w, h);
+  }
 });
 
 btnEnter.addEventListener('click', () => {
@@ -254,30 +294,31 @@ btnEnter.addEventListener('click', () => {
 async function bootstrap() {
   const placements = buildWorldPlacements();
   sceneBuilder.setupLighting();
+
+  const manifest = await sceneBuilder.loadAssetsAndManifest((done, total, name) => {
+    loadingStatus.textContent = `正在载入国风贴图与三维文物 (${done}/${total})：${name}`;
+  });
+
+  sceneBuilder.setupSkyAndIBL();
   sceneBuilder.buildTerrainAndWater();
   sceneBuilder.buildMoatBridgeAndPiers();
   sceneBuilder.buildSpringPollen();
-
-  const manifest = await sceneBuilder.loadAssetsAndManifest((done, total, name) => {
-    loadingStatus.textContent = `正在载入三维模型 (${done}/${total})：${name}`;
-  });
-
   sceneBuilder.instantiateWorld(placements);
   sceneBuilder.buildEmbankmentsAndNaturalEnclosures();
-  npcManager.spawnAll();
+  await npcManager.spawnAll();
 
   collisionWorld.registerFromWorld(placements, manifest, HISTORICAL_NPCS);
   collisionWorld.buildDebugOverlay(scene);
+  grassSystem.build(collisionWorld);
+  applyPresetAndBloom('noon');
 
-  // 出生点设置在东郊画师张文仲身侧，面向西方繁华长卷
   const startBm = TOUR_BOOKMARKS[0];
   controller.teleport(startBm.x, startBm.z, startBm.yaw);
 
-  loadingStatus.textContent = `已就绪（共载入 ${sceneBuilder.loadedGlbCount} 件精细三维文物模型）`;
+  loadingStatus.textContent = `已就绪（共载入 ${sceneBuilder.loadedGlbCount} 件精细 PBR 三维文物与全景天空）`;
   btnEnter.disabled = false;
   btnEnter.textContent = '入画漫游';
 
-  // 暴露只读/验收用诊断句柄
   window.__QINGMING_DEBUG__ = {
     getState: () => ({
       entered,
@@ -292,6 +333,7 @@ async function bootstrap() {
       loadedGlbs: sceneBuilder.loadedGlbCount,
       failedGlbs: sceneBuilder.failedGlbCount,
       lighting: sceneBuilder.currentPreset,
+      bloomActive: !!composer,
       unlockedSeals: Array.from(unlockedSeals),
       nearestNpc: npcManager.nearestNpc ? npcManager.nearestNpc.name : null,
       activeDialogue: activeDialogueNpc ? activeDialogueNpc.name : null,
@@ -309,18 +351,13 @@ async function bootstrap() {
       controller.teleport(x, z, yaw);
     },
     simulateWalk: (dx, dz, steps = 40) => controller.simulateWalk(dx, dz, steps),
-    setLighting: (preset) => {
-      const p = sceneBuilder.applyLightingPreset(preset);
-      lightingLabel.textContent = p.label;
-      return p.label;
-    },
+    setLighting: (preset) => applyPresetAndBloom(preset).label,
     enterExperience: () => {
       if (!btnEnter.disabled) btnEnter.click();
     },
   };
 }
 
-// 渲染主循环
 let lastTime = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
@@ -333,7 +370,8 @@ function animate(now) {
     soundscape.updateSpatial(controller.x, controller.z);
   }
 
-  sceneBuilder.updateEnvironment(elapsed, dt);
+  sceneBuilder.updateEnvironment(elapsed, dt, camera.position);
+  grassSystem.update(elapsed, camera.position);
   const nearest = npcManager.update(
     elapsed,
     dt,
@@ -349,7 +387,6 @@ function animate(now) {
     interactPrompt.classList.add('hidden');
   }
 
-  // 更新顶部分区标签与长卷位置指示点 (自右向左: +145 -> -145)
   const zoneName = getZoneName(controller.x);
   zoneIndicator.textContent = `当前所在：${zoneName}`;
   const ratio = Math.min(0.96, Math.max(0.04, (145 - controller.x) / 290));
@@ -358,7 +395,11 @@ function animate(now) {
     btn.classList.toggle('active', bm.name === zoneName);
   }
 
-  renderer.render(scene, camera);
+  if (composer) {
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 
 bootstrap().catch((err) => {

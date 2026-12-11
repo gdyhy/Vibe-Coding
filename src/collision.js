@@ -11,6 +11,7 @@ import {
   MOAT_BRIDGE_BOUNDS,
   WORLD_BOUNDS,
   getWaterSignedDistance,
+  getWalkableHeight,
   isBlockedByWater,
   isOnBridgeOrPier,
 } from './terrain.js';
@@ -150,7 +151,16 @@ export class CollisionWorld {
 
     // 4. 道具摊位车马
     for (const p of placements.props) {
-      this.addCircle(p.x, p.z, p.radius || 0.9, -0.2, 5.0, 'prop');
+      const bounds = manifest[p.model];
+      if (p.onBridge && bounds) {
+        const scale = p.scale || 1.0;
+        const hx = bounds.size[0] * scale * 0.5 - 0.08;
+        const hz = bounds.size[2] * scale * 0.5 - 0.08;
+        const yBase = getWalkableHeight(p.x, p.z) - 0.02;
+        this.addBox(p.x, p.z, hx, hz, p.rotY || 0, yBase, yBase + 3.0, 'prop');
+      } else {
+        this.addCircle(p.x, p.z, p.radius || 0.9, -0.2, 5.0, 'prop');
+      }
     }
 
     // 5. 古树仅以树干半径碰撞 (树冠高于地面 2.2m 不挡视野与走动)
@@ -298,7 +308,7 @@ export class CollisionWorld {
       const h = Math.min(4.5, Math.max(0.8, b.maxY - b.minY));
       const d = b.hz * 2;
       const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
-      const mat = b.tag === 'railing' ? matRail : matWall;
+      const mat = b.tag === 'prop' ? matEntity : (b.tag === 'railing' ? matRail : matWall);
       const wire = new THREE.LineSegments(geo, mat);
       wire.position.set(b.cx, b.minY + h * 0.5, b.cz);
       wire.rotation.y = b.rotY;

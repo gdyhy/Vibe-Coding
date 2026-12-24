@@ -43,3 +43,6 @@ ENV/
 tmp/
 temp/
 scratch/
+
+# 超大 3D 模型二进制（超过 GitHub 100MB 限制，保留在本地）
+*.glb

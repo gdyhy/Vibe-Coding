@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宋韵水榭茶坊 · Song Courtyard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/"}}
+</script>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<header id="hud">
+  <div class="title-card paper">
+    <small>北宋 · 临水小品</small>
+    <h1>宋韵水榭茶坊<span class="seal">汴京<br>雅集</span></h1>
+  </div>
+  <div class="bar paper">
+    <div id="styles" role="group" aria-label="画风与时辰">
+      <button data-mode="gongbi" class="active">青绿工笔</button>
+      <button data-mode="pbr">写实晨雾</button>
+      <button data-mode="dusk">暮色灯影</button>
+    </div>
+    <button id="cam-btn" title="切换电影赏景 / 自由漫游">自由漫游</button>
+    <button id="dbg-btn" title="实时调参 (F2)">调参</button>
+  </div>
+  <aside id="debug-panel" class="paper" hidden>
+    <div class="dbg-head"><strong>实时调参 (Debug)</strong><button id="dbg-reset">重置</button></div>
+    <label>水墨/工笔 <input id="d-ink" type="range" min="0" max="100" value="42"><output id="d-ink-v">42%</output></label>
+    <label>晨雾浓度 <input id="d-fog" type="range" min="0" max="50" value="18"><output id="d-fog-v">0.018</output></label>
+    <label>灯笼暖光 <input id="d-lan" type="range" min="0" max="60" value="28"><output id="d-lan-v">2.8</output></label>
+    <label>泛光 Bloom <input id="d-blm" type="range" min="0" max="80" value="26"><output id="d-blm-v">0.26</output></label>
+  </aside>
+  <div id="hint" class="paper">电影赏景中 · 点击右上角「自由漫游」可用 WASD 与鼠标环顾</div>
+</header>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

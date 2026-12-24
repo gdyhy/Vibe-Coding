@@ -1,0 +1,110 @@
+{
+  "Animal_Cat_01": {
+    "file": "Animal_Cat_01.glb",
+    "size_bytes": 1527084
+  },
+  "Animal_Dog_01": {
+    "file": "Animal_Dog_01.glb",
+    "size_bytes": 1335164
+  },
+  "Animal_Donkey_01": {
+    "file": "Animal_Donkey_01.glb",
+    "size_bytes": 1307064
+  },
+  "Animal_Goose_01": {
+    "file": "Animal_Goose_01.glb",
+    "size_bytes": 1372544
+  },
+  "Animal_Ox_01": {
+    "file": "Animal_Ox_01.glb",
+    "size_bytes": 1516064
+  },
+  "Arch_SongCottage": {
+    "file": "Arch_SongCottage.glb",
+    "size_bytes": 473380
+  },
+  "Arch_VillageGate": {
+    "file": "Arch_VillageGate.glb",
+    "size_bytes": 2130920
+  },
+  "Arch_VillageShop": {
+    "file": "Arch_VillageShop.glb",
+    "size_bytes": 2157280
+  },
+  "Arch_WoodenFootbridge": {
+    "file": "Arch_WoodenFootbridge.glb",
+    "size_bytes": 385784
+  },
+  "Foliage_Fern_01": {
+    "file": "Foliage_Fern_01.glb",
+    "size_bytes": 579916
+  },
+  "Foliage_Grass_01": {
+    "file": "Foliage_Grass_01.glb",
+    "size_bytes": 1594504
+  },
+  "NPC_HanfuHead": {
+    "file": "NPC_HanfuHead.glb",
+    "size_bytes": 1485184
+  },
+  "NPC_HanfuLady": {
+    "file": "NPC_HanfuLady.glb",
+    "size_bytes": 6708864
+  },
+  "NPC_RedDressLady": {
+    "file": "NPC_RedDressLady.glb",
+    "size_bytes": 73842616
+  },
+  "NPC_Scholar": {
+    "file": "NPC_Scholar.glb",
+    "size_bytes": 49268256
+  },
+  "NPC_VillageElder": {
+    "file": "NPC_VillageElder.glb",
+    "size_bytes": 4761680
+  },
+  "Player_ModernMale": {
+    "file": "Player_ModernMale.glb",
+    "size_bytes": 23306464
+  },
+  "Prop_GrainSack": {
+    "file": "Prop_GrainSack.glb",
+    "size_bytes": 1603340
+  },
+  "Prop_StallUmbrella": {
+    "file": "Prop_StallUmbrella.glb",
+    "size_bytes": 1367072
+  },
+  "Prop_StoneWell": {
+    "file": "Prop_StoneWell.glb",
+    "size_bytes": 1502064
+  },
+  "Prop_Table": {
+    "file": "Prop_Table.glb",
+    "size_bytes": 1333368
+  },
+  "Prop_WineJar": {
+    "file": "Prop_WineJar.glb",
+    "size_bytes": 1349508
+  },
+  "Rock_Boulder_01": {
+    "file": "Rock_Boulder_01.glb",
+    "size_bytes": 2658336
+  },
+  "Tree_Broadleaf_01": {
+    "file": "Tree_Broadleaf_01.glb",
+    "size_bytes": 67185896
+  },
+  "Tree_Broadleaf_02": {
+    "file": "Tree_Broadleaf_02.glb",
+    "size_bytes": 47044944
+  },
+  "Tree_DeadTrunk_01": {
+    "file": "Tree_DeadTrunk_01.glb",
+    "size_bytes": 4964184
+  },
+  "Tree_Pine_01": {
+    "file": "Tree_Pine_01.glb",
+    "size_bytes": 560986340
+  }
+}

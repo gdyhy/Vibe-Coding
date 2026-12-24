@@ -1,121 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>清明上河图 · 1:1 沉浸式第一人称三维长卷</title>
-  <link rel="stylesheet" href="./style.css" />
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "./vendor/three/three.module.min.js",
-      "three/addons/loaders/GLTFLoader.js": "./vendor/three/loaders/GLTFLoader.js",
-      "three/addons/postprocessing/EffectComposer.js": "./vendor/three/postprocessing/EffectComposer.js",
-      "three/addons/postprocessing/RenderPass.js": "./vendor/three/postprocessing/RenderPass.js",
-      "three/addons/postprocessing/UnrealBloomPass.js": "./vendor/three/postprocessing/UnrealBloomPass.js",
-      "three/addons/postprocessing/OutputPass.js": "./vendor/three/postprocessing/OutputPass.js"
-    }
-  }
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>清明上河图 · 第一卷：汴京春晓</title>
+<link rel='icon' href='data:,'>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/"}}
+</script>
 </head>
 <body>
-  <canvas id="canvas3d"></canvas>
-
-  <!-- 顶部宋风长卷 HUD 与工具栏 -->
-  <header id="hud-top" class="hud-panel hidden">
-    <div class="brand-area">
-      <span class="seal-badge">宋</span>
-      <div>
-        <div class="scroll-title">清明上河图 · 三维长卷</div>
-        <div class="zone-indicator" id="zone-indicator">当前所在：东郊春景</div>
-      </div>
-    </div>
-
-    <!-- 长卷缩略导览条 (自右向左对应东郊 -> 孙羊正店) -->
-    <div class="minimap-strip" id="minimap-strip" title="点击地标即刻入画直达">
-      <div class="minimap-track"></div>
-      <div class="minimap-player" id="minimap-player"></div>
-    </div>
-
-    <div class="toolbar">
-      <button class="tool-btn" id="btn-seals" title="风物印章收集">
-        印章 <span id="seal-count">0</span>/5
-      </button>
-      <button class="tool-btn" id="btn-lighting" title="切换时辰光影 (F)">
-        时辰：<span id="lighting-label">午后暖阳</span>
-      </button>
-      <button class="tool-btn" id="btn-lookmode" title="切换视角模式 (V)">
-        环视：<span id="lookmode-label">自由拖拽</span>
-      </button>
-      <button class="tool-btn" id="btn-audio" title="环境声景开关">
-        声景：<span id="audio-label">开</span>
-      </button>
-      <button class="tool-btn" id="btn-debug" title="碰撞体线框可视化 (F3)">
-        碰撞线框
-      </button>
-    </div>
+<canvas id="world" aria-label="汴京东郊"></canvas>
+<main id="cover">
+  <header>
+    <h1>清明上河图<span class="seal">汴京<br>纪游</span></h1>
+    <div class="subtitle"><i></i>第一卷<em>◆</em>汴京春晓<i></i></div>
+    <button id="enter">入画体验第一卷<span>⟶</span></button>
+    <div id="loading" role="status"></div>
   </header>
-
-  <!-- 中央淡雅准星 (仅锁鼠模式下提示) -->
-  <div id="crosshair" class="hidden"></div>
-
-  <!-- 底部居中交互提示 -->
-  <div id="interact-prompt" class="hidden">
-    <span class="keycap">E</span>
-    <span id="interact-text">与人物交谈</span>
+  <nav aria-label="长卷目录"></nav>
+</main>
+<div id="scroll-stage" hidden aria-hidden="true">
+  <div class="scroll-wrap">
+    <div class="scroll-roller left"></div>
+    <div class="scroll-canvas">
+      <div class="scroll-inner">
+        <span class="scroll-seal">汴京春晓</span>
+        <p class="scroll-verse">疏林薄雾 · 汴水春早</p>
+      </div>
+    </div>
+    <div class="scroll-roller right"></div>
   </div>
-
-  <!-- 宋风宣纸对话抽屉 -->
-  <section id="dialogue-box" class="hidden" aria-live="polite">
-    <div class="dialogue-header">
-      <div>
-        <span class="dialogue-name" id="dialogue-name">人物姓名</span>
-        <span class="dialogue-title" id="dialogue-title">身份称谓</span>
-      </div>
-      <button class="close-btn" id="dialogue-close" title="结束交谈 (Esc)">告辞 (Esc)</button>
-    </div>
-    <p class="dialogue-text" id="dialogue-text"></p>
-    <div class="dialogue-options" id="dialogue-options"></div>
-  </section>
-
-  <!-- 印章收集 Toast & 面板 -->
-  <div id="seal-toast" class="hidden"></div>
-  <aside id="seal-modal" class="hidden">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>清明上河图 · 风物印章录</h3>
-        <button class="close-btn" id="seal-modal-close">关闭</button>
-      </div>
-      <div class="seal-grid" id="seal-grid"></div>
-    </div>
-  </aside>
-
-  <!-- 操作快捷键提示角标 -->
-  <footer id="controls-hint" class="hidden">
-    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd> 漫步</span>
-    <span><kbd>Shift</kbd> 轻跑</span>
-    <span>左键拖拽 / <kbd>←</kbd><kbd>→</kbd> 平滑环视</span>
-    <span><kbd>E</kbd> 与人物交谈</span>
-    <span><kbd>V</kbd> 锁鼠模式</span>
-    <span><kbd>F</kbd> 时辰光影</span>
-    <span><kbd>F3</kbd> 碰撞体线框</span>
-  </footer>
-
-  <!-- 入画封面遮罩 -->
-  <div id="intro-overlay">
-    <div class="intro-scroll">
-      <div class="intro-stamp">北宋 · 汴京</div>
-      <h1>清明上河图</h1>
-      <p class="intro-subtitle">一比一三维长卷 · 第一人称沉浸体验</p>
-      <div class="intro-desc">
-        自东郊柳堤起步，循汴河码头、踏贯木虹桥、穿汴京城门，直至孙羊正店。
-        全程采用<b>零晃动稳定视角</b>与<b>高度感知实体防穿模碰撞</b>，可与十三位画中人物对话并集齐五枚风物印章。
-      </div>
-      <div class="loading-status" id="loading-status">正在雕琢三维宋代建筑与舟船模型…</div>
-      <button id="btn-enter" disabled>载入画卷中…</button>
-    </div>
+</div>
+<section id="hud" hidden>
+  <div class="location paper"><button id="back" title="返回卷首" aria-label="返回卷首">‹</button><div><small>第一卷 · 汴京春晓</small><strong id="zone"></strong></div></div>
+  <div class="controls paper">
+    <label>水墨<input type="range" min="0" max="100" value="36"><output>36%</output></label>
+    <div id="times"><button data-time="morning" class="active">晨雾</button><button data-time="noon">正午</button><button data-time="dusk">暮色</button></div>
   </div>
-
-  <script type="module" src="./src/main.js"></script>
-</body>
-</html>
+  <div id="map" class="paper"><svg viewBox="0 0 220 76">
+    <path fill="#aec4b9" d="M69 0 Q95 22 76 43 T75 76 H89 Q77 65 89 44 T81 0"/>
+    <path fill="none" stroke="#bb925c" stroke-width="4" d="M8 38H212"/>
+    <path fill="#656b55" d="M10 30V19L18 13 26 19V30 M97 58V49L105 43 113 49V58 M124 30V19L132 13 140 19V30"/>
+    <g id="marks"></g><path id="dot" d="M0 -8L6 6 0 3 -6 6Z" stroke="#fff" fill="#a83226"/>
+  </svg></div>
+  <div id="prompt" class="paper" hidden></div>
+  <article hidden class="paper"><button id="close" aria-label="告辞">×</button><h2></h2><p></p><button id="choice"></button></article>
+</section>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>

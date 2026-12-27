@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rolly Cheese · 奶酪大冒险</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/"}}
+  </script>
+</head>
+<body>
+<canvas id="canvas" aria-label="奶酪跑酷赛道"></canvas>
+
+<div id="hud" hidden>
+  <header id="hud-top">
+    <div class="stat-bar glass">
+      <div class="world-switch">
+        <button class="world-btn active" data-world="sewer">下水道</button>
+        <button class="world-btn" data-world="sky">高空云海</button>
+        <button class="world-btn" data-world="park">阳光公园</button>
+      </div>
+      <div class="stage"><b id="stage-id">01</b><strong id="hud-stage"></strong></div>
+      <div>进度<strong id="hud-prog"></strong></div>
+      <div>速度<strong id="hud-speed"></strong></div>
+      <div>掉落<strong id="hud-falls"></strong></div>
+      <div>用时<strong id="hud-time"></strong></div>
+    </div>
+    <div class="actions glass">
+      <button id="btn-build" title="地图编辑器 (B)">BUILD <kbd>B</kbd></button>
+      <button id="btn-respawn" title="回到存档点 (R)">↺ 回到存档点</button>
+      <button id="btn-debug" aria-controls="debug-panel" aria-expanded="false">调参 <kbd>Tab</kbd></button>
+      <button id="btn-mute" title="音效开关 (M)" aria-pressed="false">音效开</button>
+    </div>
+  </header>
+  <div id="controls-hint" class="glass">
+    <span><kbd>Q</kbd><kbd>E</kbd> 左右脚平衡/同按前进</span>
+    <span><kbd>S</kbd> 刹车</span>
+    <span><kbd>Space</kbd> 蓄力跳</span>
+    <span><kbd>空中左键</kbd> 平躺滑行</span>
+    <span><kbd>1-5</kbd> 换轮</span>
+    <span><kbd>B</kbd> 编辑器</span>
+    <span><kbd>Tab</kbd> 调参</span>
+  </div>
+  <div id="toast" class="glass" role="status"></div>
+  <div id="wheel-bar" class="glass" aria-label="切换轮子">
+    <button class="wheel-btn active" data-wheel="cap"><kbd>1</kbd><i></i>红星瓶盖</button>
+    <button class="wheel-btn" data-wheel="pblid"><kbd>2</kbd><i></i>花生酱盖</button>
+    <button class="wheel-btn" data-wheel="donut"><kbd>3</kbd><i></i>甜甜圈</button>
+    <button class="wheel-btn" data-wheel="tin"><kbd>4</kbd><i></i>铁盒盖</button>
+    <button class="wheel-btn" data-wheel="cheese"><kbd>5</kbd><i></i>奶酪轮</button>
+  </div>
+  <div id="tilt-gizmo" class="glass">
+    <div class="tilt-ring"><div id="tilt-dot"></div></div>平衡仪
+  </div>
+  <aside id="debug-panel" class="glass" hidden>
+    <div class="dbg-title">xQc 调参面板<button id="close-debug" aria-label="关闭面板">×</button></div>
+    <nav class="dbg-tabs">
+      <button class="dbg-tab active" data-tab="physics">物理</button>
+      <button class="dbg-tab" data-tab="balance">蓄力/平衡</button>
+      <button class="dbg-tab" data-tab="camera">视角</button>
+      <button class="dbg-tab" data-tab="warp">跳关</button>
+    </nav>
+    <div id="pane-physics" class="dbg-pane"></div>
+    <div id="pane-balance" class="dbg-pane" hidden></div>
+    <div id="pane-camera" class="dbg-pane" hidden></div>
+    <div id="pane-warp" class="dbg-pane" hidden>
+      <div id="warps"></div>
+      <label>硬核失衡摔落<input type="checkbox" id="cfg-hardcore"></label>
+      <label>禁用存档点<input type="checkbox" id="cfg-nocp"></label>
+    </div>
+    <button id="cfg-reset-all">恢复默认参数</button>
+    <div id="dbg-telemetry">速度 <b id="tel-speed">0 cm/s</b> · 倾角 <b id="tel-tilt">0°</b> · 蓄力 <b id="tel-charge">0%</b></div>
+  </aside>
+</div>
+
+<div id="editor-ui" hidden>
+  <header id="ed-top" class="glass">
+    <strong>World Editor</strong>
+    <span id="ed-world-name">Small Sewer</span>
+    <button id="ed-undo">Undo</button>
+    <button id="ed-redo">Redo</button>
+    <button id="ed-snap" class="active">Snap (H)</button>
+    <button id="ed-grid" class="active">Grid (G)</button>
+    <button id="ed-reset">重置地图</button>
+    <button id="ed-ride-here">Ride from here (N)</button>
+    <button id="ed-ride" class="primary">RIDE (B)</button>
+  </header>
+  <aside id="ed-left" class="glass">
+    <div class="ed-title">Props</div>
+    <div id="ed-catalog"></div>
+  </aside>
+  <aside id="ed-right" class="glass">
+    <div class="ed-title">Your world (<span id="ed-count">0</span> things)</div>
+    <div class="ed-themes">
+      <button data-theme="dark">Dark</button>
+      <button data-theme="soft">Soft light</button>
+      <button data-theme="day">Day</button>
+    </div>
+    <label>Mist <input id="ed-mist" type="range" min="0" max="0.8" step="0.05" value="0.45"></label>
+    <div class="ed-keys">
+      <div>右键拖拽: 环顾 · WASD: 飞行 · E/Q: 上下</div>
+      <div>左键: 选中/拖拽 · R: 旋转 · T: 斜坡坡度</div>
+      <div>PgUp/PgDn: 升降 · C: 复制 · Del: 删除</div>
+    </div>
+  </aside>
+  <div id="ed-hint" class="glass">点击左侧放置道具，或点击场景中物体选中编辑 · 右键环顾 · WASD 飞行</div>
+</div>
+
+<section id="intro-modal" class="modal" aria-label="Rolly Cheese 奶酪大冒险">
+  <!-- The skyline fills the screen independently of the foreground illustration. -->
+  <svg class="sky" viewBox="0 0 1440 840" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1">
+        <stop stop-color="#122347"/><stop offset=".53" stop-color="#315d83"/>
+        <stop offset=".84" stop-color="#e99079"/><stop offset="1" stop-color="#ffc074"/>
+      </linearGradient>
+      <radialGradient id="halo"><stop stop-color="#ffdfa1" stop-opacity=".5"/><stop offset="1" stop-color="#ffdfa1" stop-opacity="0"/></radialGradient>
+      <pattern id="stars" width="283" height="217" patternUnits="userSpaceOnUse">
+        <path d="M52 85l2-6 2 6 6 2-6 2-2 6-2-6-6-2z" fill="#fff5c8"/>
+        <g fill="#fae2b9"><circle cx="168" cy="35" r="1.7"/><circle cx="237" cy="161" r="2"/><circle cx="110" cy="194" r="1.5"/><circle cx="22" cy="131" r="1.3"/><circle cx="265" cy="60" r="1"/></g>
+      </pattern>
+      <pattern id="windows" width="44" height="61" patternUnits="userSpaceOnUse">
+        <path fill="#17203a" d="M10 8h22v38H10z"/><path fill="#ffb366" d="M12 11h7v12h-7zm10 0h7v12h-7zm-10 15h7v17h-7zm10 0h7v17h-7z"/>
+      </pattern>
+      <g id="house">
+        <path fill="#202744" d="M0 0h168v250H0z"/><path fill="url(#windows)" d="M0 10h165v180H0z"/>
+        <path fill="#1d243d" d="M-10 6l27-72h133l28 72z"/><path fill="#3f4967" d="M2-5l21-54h121l19 54z"/>
+        <path fill="#202744" d="M34-57v-45h21v45m70-2v-25h14v25M-12-4h192v11H-12z"/>
+        <path stroke="#121d37" stroke-width="7" d="M0 53h168M0 114h168"/>
+      </g>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h1440v840H0z"/>
+    <path fill="url(#stars)" d="M0 0h1440v550H0z"/>
+    <circle cx="1135" cy="224" r="350" fill="url(#halo)"/>
+    <circle cx="1135" cy="224" r="134" fill="#fff0bf"/>
+    <path fill="#f8d9a1" opacity=".35" d="M1155 93a134 134 0 0 1-88 246 134 134 0 0 0 88-246"/>
+    <path fill="#d7c2c0" opacity=".23" d="M-80 421q65-51 128-27 59-82 143-12 79-12 133 39zm1154-134q39-21 95-18 35-45 91-18 97-78 169 8 76-3 99 28zm-2 220q30-33 95-33 75-72 142-13 69-10 139 46z"/>
+    <path fill="#565374" d="M0 550h80v-56h56v68h50v-36h65v54h125v-83h45v42h137v-32h78v52h100v-87h77v105h114v-48h50v-49h59v92h160v-46h41v45h117v-93h91v32h60v330H0z"/>
+    <g fill="#303858" transform="translate(1250 318)">
+      <path d="M0 0l5 34 8 6-5 10q2 156 114 290H63q-61-131-126 0h-59Q-8 208-8 50l-5-10 8-6zm0 128l-23 91h46zm0 106l-46 53 46-15 46 15z" fill-rule="evenodd"/>
+      <path d="M-28 144h56v10h-56zm-31 87H59v14H-59z"/>
+    </g>
+    <g opacity=".78"><use href="#house" x="-60" y="597"/><use href="#house" x="110" y="654"/><use href="#house" x="278" y="640"/><use href="#house" x="445" y="695"/><use href="#house" x="606" y="650"/><use href="#house" x="774" y="693"/><use href="#house" x="944" y="608"/><use href="#house" x="1112" y="662"/><use href="#house" x="1280" y="607"/></g>
+    <path fill="#151e39" d="M0 691l94-48 147 65 89-24 158 65 339-65 145 39 252-63 216 53v127H0z"/>
+    <path fill="#0e172f" d="M0 735l365 57 653-106 422-6v160H0z"/>
+  </svg>
+  <div class="poster">
+    <svg class="hero" viewBox="0 0 640 670" aria-hidden="true">
+      <defs>
+        <linearGradient id="wax" x2=".3" y2="1"><stop stop-color="#ff6852"/><stop offset="1" stop-color="#b62032"/></linearGradient>
+        <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff196"/><stop offset="1" stop-color="#ffb128"/></linearGradient>
+        <g id="hole"><ellipse rx="23" ry="20" fill="#ffed8d"/><ellipse cy="-3" rx="23" ry="20" fill="#dc7d24"/><path fill="#efa02a" d="M-22-1q23-17 44 0Q20 18 0 17T-22-1"/></g>
+        <path id="spark" fill="#ffe58a" d="M0-26Q3-4 19 0 3 3 0 26-4 3-19 0-4-4 0-26"/>
+      </defs>
+      <ellipse cx="317" cy="602" rx="243" ry="19" fill="#0b1632" opacity=".6"/>
+      <g stroke-linecap="round" stroke-linejoin="round" stroke="#281e36" stroke-width="8">
+        <g transform="translate(293 436) rotate(-18)">
+          <rect x="-155" y="-163" width="375" height="326" rx="160" fill="url(#wax)"/>
+          <path d="M27-154Q135-137 146-33M180-3l33-1M158 59l40 7" fill="none" stroke="#ff9781" stroke-width="8"/>
+          <ellipse rx="150" ry="163" fill="#ff4c3f"/>
+          <ellipse rx="135" ry="148" fill="url(#gold)" stroke="#932536" stroke-width="5"/>
+          <path d="M-112-52Q-87-123-21-132" stroke="#fff5be" stroke-width="9" fill="none"/>
+          <g stroke="none">
+            <use href="#hole" x="-57" y="-67"/><use href="#hole" transform="translate(34 -101) scale(.6)"/>
+            <use href="#hole" transform="translate(77 -30) scale(1.18)"/>
+            <use href="#hole" transform="translate(-92 13) scale(.55)"/>
+            <use href="#hole" transform="translate(-12 12) scale(1.25)"/>
+            <use href="#hole" transform="translate(65 77) scale(.65)"/>
+            <use href="#hole" transform="translate(-39 95) scale(.88)"/>
+          </g>
+        </g>
+        <!-- Curled tail, flying scarf and two running feet. -->
+        <path id="tail" d="M383 247Q461 323 540 248C626 166 521 135 529 204" stroke-width="19" fill="none"/>
+        <use href="#tail" stroke="#ff9e98" stroke-width="10"/>
+        <path d="M311 165C383 125 422 183 497 121L476 166 506 175Q453 206 386 184L331 201" fill="#fa473b"/>
+        <path d="M305 199Q350 199 378 254L437 218Q458 221 455 248L411 289Q394 301 368 289L305 265" fill="#a39095"/>
+        <path d="M414 231Q453 194 461 225T438 265Z" fill="#ffaba3"/>
+        <path d="M295 158Q377 161 400 239Q395 286 333 274L295 261 226 295 204 265 264 214Z" fill="#aaa1a5"/>
+        <path d="M300 186q60 3 59 71l-73-7-34 10z" fill="#fff1d5" stroke="none"/>
+        <path d="M216 257q-40-35-52-9t42 56l38-20z" fill="#ffafa3"/>
+        <path d="M226 153q-1 57 71 50l49-27-21-25z" fill="#ff483b"/>
+        <circle cx="186" cy="98" r="53" fill="#b4aaae"/>
+        <circle cx="186" cy="98" r="36" fill="#f58a90" stroke-width="4"/>
+        <path d="M334 130q-13 65-102 63-74 1-105-60 65-9 78-48 31-55 91-25 44 22 38 70z" fill="#c4bab7"/>
+        <path d="M139 139q64 12 101-15 56-26 74 27-19 37-87 37-54-3-88-49" stroke="none" fill="#fff0d4"/>
+        <ellipse cx="135" cy="134" rx="19" ry="15" fill="#ff7683" transform="rotate(16 135 134)"/>
+        <ellipse cx="224" cy="112" rx="13" ry="20" fill="#281e36" stroke="none"/>
+        <circle cx="220" cy="104" r="5" fill="white" stroke="none"/>
+        <path d="M204 84q11-13 24-7M185 151q17 27 53-2" stroke-width="6" fill="none"/>
+        <ellipse cx="265" cy="136" rx="16" ry="9" fill="#f3958d" stroke="none"/>
+        <path d="M285 93q-6-70 60-75c86-3 77 126-9 116" fill="#bbb0b1"/>
+        <path d="M306 87q3-47 44-46c48 0 41 79-10 70" fill="#ff9c99" stroke="#9d606d" stroke-width="5"/>
+        <path d="M328 199q-15 37-60 28l-19 19q65 35 104-17" fill="#b9afb0"/>
+        <path d="M273 227q-26-24-41-4-9 24 25 30z" fill="#ffada3"/>
+        <path d="M152 151l-31 12m38-2-27 21" stroke-width="4"/>
+      </g>
+      <g fill="none" stroke="#ffd887" stroke-linecap="round">
+        <path d="M490 365h94m-66 32h37M82 523H39m94 45H77" stroke-width="6"/>
+        <path d="M526 348h59M104 547H26" stroke-width="3"/>
+      </g>
+      <use href="#spark" x="96" y="316"/><use href="#spark" x="533" y="489"/>
+      <use href="#spark" transform="translate(68 285) scale(.55)"/>
+      <use href="#spark" transform="translate(446 78) scale(.65)"/>
+    </svg>
+    <div class="title-block">
+      <h1><span>ROLLY</span><span>CHEESE</span></h1>
+      <div class="subtitle">高空云海奶酪跑酷</div>
+      <button id="btn-start" class="primary" disabled>准备中…</button>
+      <p>按住空格蓄力，松开跳跃</p>
+    </div>
+  </div>
+</section>
+
+<section id="victory-modal" class="modal" hidden>
+  <div class="modal-card glass">
+    <h2>金奶酪到手！</h2>
+    <p>用时 <b id="vic-time"></b> · 掉落 <b id="vic-falls"></b> 次</p>
+    <button id="btn-restart" class="primary">再来一局</button>
+  </div>
+</section>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -171,19 +171,9 @@ export async function createPart1Scene(scene,renderer){
     }
   }
   const layout=[
-    ['Arch_WoodenFootbridge',115,0,0,0,-.38],
-    ['Arch_VillageGate',103,0,5.4,Math.PI/2,0],
-    ['Arch_SongCottage',77,-1,5.4,Math.PI/2,-.22],
-    ['Arch_SongCottage',141,-7,4.7],['Arch_SongCottage',132,8,4.4,Math.PI],
-    ['Arch_SongCottage',151,13,4.1,2.7],['Arch_SongCottage',89,9,4.5,Math.PI],
-    ['Arch_VillageShop',94,-8,6],['Arch_VillageShop',84,-9,5.6,.2],
     ['Prop_StoneWell',137,4,2.2],['Prop_Table',95,-3.4,.8],
     ['Prop_StallUmbrella',92,3.8,3.3],['Prop_WineJar',96.6,-3.4,.73],
     ['Prop_WineJar',97.5,-3.6,.6],['Prop_GrainSack',91,3.2,.66],
-    ['Animal_Donkey_01',122.4,2.3,1.05,-1.55],['Animal_Donkey_01',125.0,2.5,1.00,-1.65],
-    ['Animal_Ox_01',147.8,3.8,.95,-2.1],['Animal_Dog_01',135.8,2.8,.48,.6],
-    ['Animal_Cat_01',96.6,-2.2,.28,2.2],['Animal_Goose_01',171.2,3.1,.46,-2.2],
-    ['Animal_Goose_01',169.8,3.6,.42,-1.5],
     ...[[179,4],[174,-3],[164,3],[119,3],[111,-3],[120,-4],[110,5],[159,-6]].map(([x,z],i)=>['Rock_Boulder_01',x,z,.65+i%3*.34,i])
   ];
   const ready=Promise.all([...layout.map(a=>place(...a)),scatter('Foliage_Grass_01',.34),scatter('Foliage_Fern_01',.57),

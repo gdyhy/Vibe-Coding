@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>北宋民居 · R21 三维模型预览</title>
+<link rel="icon" href="data:,">
+<script type="importmap">
+{"imports":{"three":"../../vendor/three/three.module.min.js","three/addons/":"../../vendor/three/"}}
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #d9d7d2; font-family: "Microsoft YaHei", system-ui, -apple-system, sans-serif; color: #222; }
+  #canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #canvas:active { cursor: grabbing; }
+  .hud { position: fixed; top: 16px; left: 16px; background: rgba(255,255,255,0.88); backdrop-filter: blur(8px); padding: 12px 16px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); pointer-events: auto; max-width: 320px; }
+  .hud h1 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .hud .meta { font-size: 12px; color: #555; line-height: 1.5; }
+  .model-switch { display: flex; gap: 6px; margin-top: 8px; }
+  .model-switch a { text-decoration: none; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid #d0cec8; background: #fff; color: #222; }
+  .model-switch a.active { background: #2c2a27; color: #fff; border-color: #2c2a27; }
+  .controls { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; background: rgba(255,255,255,0.88); backdrop-filter: blur(8px); padding: 8px 12px; border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  .controls button { border: 1px solid #d0cec8; background: #fff; color: #222; padding: 6px 14px; border-radius: 999px; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+  .controls button:hover { background: #f0eee9; }
+  .controls button.active { background: #2c2a27; color: #fff; border-color: #2c2a27; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(217,215,210,0.92); z-index: 10; font-size: 15px; color: #333; gap: 10px; }
+  #loading[hidden] { display: none; }
+  .spinner { width: 34px; height: 34px; border: 3px solid rgba(0,0,0,0.12); border-top-color: #2c2a27; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="loading"><div class="spinner"></div><div id="load-text">正在加载模型...</div></div>
+<div class="hud">
+  <h1 id="hud-title">北宋民居 · R21（8.60 / 10）</h1>
+  <div class="meta" id="stats">加载中...</div>
+  <div class="meta" style="margin-top:4px;color:#777;">左键拖拽旋转 · 滚轮缩放 · 右键拖拽平移</div>
+  <div class="model-switch">
+    <a href="?model=house" data-model="house">北宋民居</a>
+    <a href="?model=mouse" data-model="mouse">北宋老鼠</a>
+  </div>
+</div>
+<div class="controls">
+  <button data-view="iso" class="active">3/4透视</button>
+  <button data-view="front">正面</button>
+  <button data-view="left">左侧</button>
+  <button data-view="back">背面</button>
+  <button id="auto-btn">自动旋转</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const canvas = document.getElementById('canvas');
+const loadingEl = document.getElementById('loading');
+const loadTextEl = document.getElementById('load-text');
+const statsEl = document.getElementById('stats');
+const autoBtn = document.getElementById('auto-btn');
+const viewBtns = [...document.querySelectorAll('[data-view]')];
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd9d7d2);
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 200);
+
+const hemi = new THREE.HemisphereLight(0xf6f4ee, 0x8b867d, 1.05);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff5e4, 2.2);
+sun.position.set(12, 18, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 60;
+const d = 12;
+sun.shadow.camera.left = -d;
+sun.shadow.camera.right = d;
+sun.shadow.camera.top = d;
+sun.shadow.camera.bottom = -d;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0xdce6f2, 0.7);
+fill.position.set(-12, 8, -10);
+scene.add(fill);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(80, 80),
+  new THREE.ShadowMaterial({ opacity: 0.22 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const orbit = { theta: Math.PI * 0.22, phi: Math.PI * 0.36, radius: 14, target: new THREE.Vector3(0, 2, 0), auto: false };
+let baseRadius = 14;
+let baseTargetY = 2;
+
+function updateCamera() {
+  const sinPhi = Math.sin(orbit.phi);
+  camera.position.set(
+    orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+    orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+    orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+  );
+  camera.lookAt(orbit.target);
+}
+
+const presets = {
+  iso: { theta: Math.PI * 0.22, phi: Math.PI * 0.36 },
+  front: { theta: 0, phi: Math.PI * 0.46 },
+  left: { theta: -Math.PI * 0.5, phi: Math.PI * 0.46 },
+  back: { theta: Math.PI, phi: Math.PI * 0.46 },
+};
+
+viewBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const p = presets[btn.dataset.view];
+    if (!p) return;
+    orbit.theta = p.theta;
+    orbit.phi = p.phi;
+    orbit.radius = baseRadius;
+    orbit.target.set(0, baseTargetY, 0);
+    viewBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    updateCamera();
+  });
+});
+
+autoBtn.addEventListener('click', () => {
+  orbit.auto = !orbit.auto;
+  autoBtn.classList.toggle('active', orbit.auto);
+});
+
+let dragMode = null;
+let lastX = 0;
+let lastY = 0;
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => {
+  dragMode = e.button === 2 ? 'pan' : 'rotate';
+  lastX = e.clientX;
+  lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragMode) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  if (dragMode === 'rotate') {
+    orbit.theta -= dx * 0.007;
+    orbit.phi = THREE.MathUtils.clamp(orbit.phi - dy * 0.007, 0.12, Math.PI * 0.49);
+  } else {
+    const panSpeed = orbit.radius * 0.0012;
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    orbit.target.addScaledVector(right, -dx * panSpeed);
+    orbit.target.addScaledVector(up, dy * panSpeed);
+  }
+  updateCamera();
+});
+canvas.addEventListener('pointerup', (e) => {
+  dragMode = null;
+  if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+});
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  orbit.radius = THREE.MathUtils.clamp(orbit.radius * (1 + e.deltaY * 0.001), baseRadius * 0.3, baseRadius * 3.5);
+  updateCamera();
+}, { passive: false });
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const params = new URLSearchParams(window.location.search);
+const modelKey = params.get('model') === 'mouse' ? 'mouse' : 'house';
+const MODELS = {
+  house: {
+    url: './out/song_house.glb',
+    title: '北宋民居 · R21（8.60 / 10）',
+    loadText: '正在加载北宋民居模型 (song_house.glb)...',
+  },
+  mouse: {
+    url: './out_mouse/mouse.glb?v=r21',
+    title: '北宋民居风格老鼠 · R21（轮廓IoU 94.7%）',
+    loadText: '正在加载北宋老鼠模型 (mouse.glb)...',
+  },
+};
+const activeModel = MODELS[modelKey];
+document.title = `${activeModel.title} 三维模型预览`;
+document.getElementById('hud-title').textContent = activeModel.title;
+loadTextEl.textContent = activeModel.loadText;
+document.querySelectorAll('.model-switch a').forEach((a) => {
+  a.classList.toggle('active', a.dataset.model === modelKey);
+});
+
+const loader = new GLTFLoader();
+loader.load(
+  activeModel.url,
+  (gltf) => {
+    const root = gltf.scene;
+    let meshCount = 0;
+    root.traverse((obj) => {
+      if (obj.isMesh) {
+        meshCount += 1;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    const box = new THREE.Box3().setFromObject(root);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    root.position.set(-center.x, -box.min.y, -center.z);
+    scene.add(root);
+
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    baseRadius = Math.max(sphere.radius * 2.4, 4);
+    baseTargetY = size.y * 0.45;
+    orbit.radius = baseRadius;
+    orbit.target.set(0, baseTargetY, 0);
+    updateCamera();
+
+    statsEl.textContent = `网格数: ${meshCount} | 尺寸: ${size.x.toFixed(2)}m × ${size.y.toFixed(2)}m × ${size.z.toFixed(2)}m`;
+    loadingEl.hidden = true;
+  },
+  (evt) => {
+    if (evt.total) {
+      const pct = Math.min(100, Math.round((evt.loaded / evt.total) * 100));
+      loadTextEl.textContent = `正在加载北宋民居模型 (${pct}%)...`;
+    }
+  },
+  (err) => {
+    loadTextEl.textContent = `模型加载失败: ${err?.message || err}`;
+    statsEl.textContent = '加载失败';
+    console.error(err);
+  }
+);
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (orbit.auto && !dragMode) {
+    orbit.theta += 0.004;
+    updateCamera();
+  }
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

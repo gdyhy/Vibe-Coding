@@ -1,0 +1,220 @@
+import argparse
+import os
+import re
+import sys
+import glob
+import shutil
+import tempfile
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+
+def _prep_jpeg(path, max_w=1600):
+    try:
+        from PIL import Image
+        im = Image.open(path).convert("RGB")
+        if im.width > max_w:
+            im = im.resize((max_w, int(im.height * max_w / im.width)), Image.Resampling.LANCZOS)
+        fd, tmp = tempfile.mkstemp(suffix=".jpg")
+        os.close(fd)
+        im.save(tmp, "JPEG", quality=85)
+        return tmp, True
+    except Exception:
+        return path, False
+
+
+def _prep_stacked_comparison(ref_path, render_path, max_w=448):
+    try:
+        from PIL import Image
+        r1 = Image.open(ref_path).convert("RGB")
+        r2 = Image.open(render_path).convert("RGB")
+        r1 = r1.resize((max_w, int(r1.height * max_w / r1.width)), Image.Resampling.LANCZOS)
+        r2 = r2.resize((max_w, int(r2.height * max_w / r2.width)), Image.Resampling.LANCZOS)
+        canvas = Image.new("RGB", (max_w * 2 + 8, max(r1.height, r2.height)), (40, 40, 40))
+        canvas.paste(r1, (0, 0))
+        canvas.paste(r2, (max_w + 8, 0))
+        tmp = os.path.join(os.path.dirname(render_path), "_tmp_claude_stack.jpg")
+        canvas.save(tmp, "JPEG", quality=60)
+        return tmp, True
+    except Exception:
+        return None, False
+    try:
+        from PIL import Image
+        im = Image.open(path).convert("RGB")
+        if im.width > max_w:
+            im = im.resize((max_w, int(im.height * max_w / im.width)), Image.Resampling.LANCZOS)
+        fd, tmp = tempfile.mkstemp(suffix=".jpg")
+        os.close(fd)
+        im.save(tmp, "JPEG", quality=85)
+        return tmp, True
+    except Exception:
+        return path, False
+
+CLAUDE_EXE = r"C:\Users\22534\AppData\Roaming\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe"
+PROXY_URL = "http://127.0.0.1:7897"
+
+PROMPT_TEMPLATE = """You are a strict 3D architectural & asset QA judge. Compare the Reference 3-view sheet against the Blender Render sheet.
+Reference image: {ref}
+Blender Render image: {render}
+
+Use a STRICT 10-POINT DEDUCTION RUBRIC (start from 10.0, list EVERY visible defect across Front, Side, Back, and 3/4 views, then deduct):
+- Missing or misplaced visible timber beam, post, strut, window, door, or step: -0.5 each
+- Roof-to-wall proportion, roof pitch, or overhang mismatch: -1.0 to -1.5
+- Texture mismatch (Western stone/brick instead of Song clay bricks/tiles, glossy glare, uniform unweathered plaster): -1.0 to -2.0
+- Any clipping, floating part, or z-fighting: cap total score at <= 6.5
+
+Output ONLY:
+DEDUCTIONS:
+- [View] defect (-X.X)
+SUGGESTIONS:
+- Concrete actionable fix for next round
+SCORE: X.X/10.0
+"""
+
+ORGANIC_PROMPT_TEMPLATE = """You are a strict 3D organic character & animal asset QA judge. Compare the Reference 3-view sheet against the Blender Render sheet.
+Reference image: {ref}
+Blender Render image: {render}
+
+Use a STRICT 10-POINT DEDUCTION RUBRIC (start from 10.0, list EVERY visible defect across Front, Side, Back, and 3/4 views, then deduct):
+- Silhouette, body massing, posture, or head-to-body proportion mismatch across Front/Side/Back/3-4 views: -1.0 to -1.5
+- Missing, misaligned, or crude anatomical features (ears, snout, nose, glossy eyes, cheek/whisker pads, whiskers, paws/toes, tail curve/taper): -0.5 each
+- Material/shading mismatch (plastic glare, wrong fur/belly/ear/paw colors, missing velvety fur micro-texture): -1.0 to -2.0
+- Any clipping, floating/disconnected limb/ear/tail, or paws not grounded: cap total score at <= 6.5
+
+Output ONLY:
+DEDUCTIONS:
+- [View] defect (-X.X)
+SUGGESTIONS:
+- Concrete actionable fix for next round
+SCORE: X.X/10.0
+"""
+
+RUBRICS = {"arch": PROMPT_TEMPLATE, "organic": ORGANIC_PROMPT_TEMPLATE}
+
+
+def _extract_score(text):
+    m = re.search(r"SCORE:\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*10\b", text, re.IGNORECASE)
+    if m:
+        return float(m.group(1))
+    m100 = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*/\s*100", text)
+    if m100:
+        return round(float(m100.group(1)) / 10.0, 2)
+    return None
+
+
+def run_codex(ref_path, render_path, rubric="arch"):
+    codex_bin = shutil.which("codex") or "codex"
+    prompt = RUBRICS[rubric].format(ref="Image 1 (Reference)", render="Image 2 (Blender Render)")
+    cmd = [
+        codex_bin, "exec",
+        "-i", ref_path,
+        "-i", render_path,
+        "--sandbox", "read-only",
+        "--skip-git-repo-check",
+        prompt,
+    ]
+    res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    out = (res.stdout or "") + ("\n" + res.stderr if res.returncode != 0 and res.stderr else "")
+    return "Codex", res.returncode, out.strip(), _extract_score(out)
+
+
+def run_claude(stacked_path, rubric="arch"):
+    prompt = (
+        f"Use Read tool on {stacked_path}. LEFT=Reference 3-view, RIGHT=Blender Render. "
+        f"Strict 10-point {rubric} rubric (start 10.0, cap <=6.5 if clipping/floating). "
+        "Output ONLY 3 short lines:\n"
+        "DEDUCTIONS: ...\n"
+        "SUGGESTIONS: ...\n"
+        "SCORE: X.X/10.0"
+    )
+    env = os.environ.copy()
+    env["HTTP_PROXY"] = PROXY_URL
+    env["HTTPS_PROXY"] = PROXY_URL
+    env["MAX_THINKING_TOKENS"] = "0"
+    env["CLAUDE_CODE_DISABLE_THINKING"] = "1"
+    env["CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING"] = "1"
+    cmd = [
+        CLAUDE_EXE, "-p", prompt,
+        "--model", "sonnet",
+        "--tools", "Read",
+        "--allowedTools", "Read",
+        "--permission-mode", "bypassPermissions",
+        "--max-turns", "3",
+    ]
+    try:
+        res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=90)
+        out = (res.stdout or "") + ("\n" + res.stderr if res.returncode != 0 and res.stderr else "")
+        return "Claude", res.returncode, out.strip(), _extract_score(out)
+    except subprocess.TimeoutExpired:
+        return "Claude", -1, "TIMEOUT after 90s", None
+
+
+def main():
+    ap = argparse.ArgumentParser(description="External Codex + Claude dual-judge scorer with auto scrap cleanup")
+    ap.add_argument("ref_img")
+    ap.add_argument("render_img")
+    ap.add_argument("--glb", default="", help="Path to exported .glb; deleted automatically if score < threshold")
+    ap.add_argument("--threshold", type=float, default=8.5, help="Passing score threshold (default 8.5)")
+    ap.add_argument("--rubric", choices=["arch", "organic"], default="arch", help="Scoring rubric")
+    ap.add_argument("--skip-codex", action="store_true", help="Skip external Codex judge")
+    ap.add_argument("--skip-claude", action="store_true", help="Skip external Claude judge (paused)")
+    args = ap.parse_args()
+
+    ref_path = os.path.abspath(args.ref_img)
+    render_path = os.path.abspath(args.render_img)
+    ref_j, ref_tmp = _prep_jpeg(ref_path)
+    ren_j, ren_tmp = _prep_jpeg(render_path)
+    stk_j, stk_tmp = (None, False) if args.skip_claude else _prep_stacked_comparison(ref_path, render_path)
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            if args.skip_claude:
+                results = [ex.submit(run_codex, ref_j, ren_j, args.rubric).result()]
+            elif args.skip_codex:
+                results = [ex.submit(run_claude, stk_j or ren_j, args.rubric).result()]
+            else:
+                f_codex = ex.submit(run_codex, ref_j, ren_j, args.rubric)
+                f_claude = ex.submit(run_claude, stk_j or ren_j, args.rubric)
+                results = [f_codex.result(), f_claude.result()]
+    finally:
+        for p, is_t in ((ref_j, ref_tmp), (ren_j, ren_tmp), (stk_j, stk_tmp)):
+            if p and is_t and os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+
+    scores = []
+    for name, rc, out, sc in results:
+        print(f"=== {name} (exit={rc}, score={sc}) ===")
+        print(out)
+        print()
+        if sc is not None:
+            scores.append(sc)
+
+    avg = (sum(scores) / len(scores)) if scores else None
+    if avg is not None:
+        print(f"FINAL_AVG_SCORE: {avg:.2f}/10.0")
+    else:
+        print("FINAL_AVG_SCORE: NONE")
+
+    if args.glb:
+        glb_path = os.path.abspath(args.glb)
+        if avg is None or avg < args.threshold:
+            if os.path.exists(glb_path):
+                os.remove(glb_path)
+                print(f"CLEANED_REJECTED_GLB: {glb_path}")
+        else:
+            print(f"PASS_KEEP_GLB: {glb_path}")
+            # Prune older rejected round PNGs in the same directory
+            stem = re.sub(r"_r\d+$", "", os.path.splitext(os.path.basename(render_path))[0])
+            for p in glob.glob(os.path.join(os.path.dirname(render_path), f"{stem}_r*.png")):
+                if os.path.abspath(p) != render_path:
+                    try:
+                        os.remove(p)
+                        print(f"PRUNED_OLD_RENDER: {p}")
+                    except OSError:
+                        pass
+
+
+if __name__ == "__main__":
+    main()

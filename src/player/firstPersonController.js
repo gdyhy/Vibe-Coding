@@ -9,8 +9,8 @@ export async function createController(camera,canvas,world) {
   playerAvatar.name='playerAvatar';
   playerAvatar.rotation.order='YXZ';
   playerAvatar.visible=false;
-const avatar = await world.spawn('Player_ModernMale', 0, 0, 1.76);
-if (!playerAvatar.parent) avatar.parent.add(playerAvatar);
+const avatar = new THREE.Group();
+if (camera.parent) camera.parent.add(playerAvatar);
 playerAvatar.add(avatar);
 avatar.position.set(0, 0, 0);
 avatar.visible = true;

@@ -22,7 +22,7 @@ def finish(name, rgb, roughness=.78, metallic=0):
         m.use_nodes = True
     color = tuple((int(rgb[i:i+2], 16)/255)**2.2 for i in (0, 2, 4)) + (1,)
     m.diffuse_color = color
-    shader = m.node_tree.nodes.get("Principled BSDF")
+    shader = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
     for key, val in (("Base Color", color), ("Roughness", roughness), ("Metallic", metallic)):
         shader.inputs[key].default_value = val
     return m

@@ -171,6 +171,7 @@ export async function createPart1Scene(scene,renderer){
     }
   }
   const layout=[
+    ['Arch_WoodenFootbridge',115,0,0,0,-.38],
     ['Prop_StoneWell',137,4,2.2],['Prop_Table',95,-3.4,.8],
     ['Prop_StallUmbrella',92,3.8,3.3],['Prop_WineJar',96.6,-3.4,.73],
     ['Prop_WineJar',97.5,-3.6,.6],['Prop_GrainSack',91,3.2,.66],

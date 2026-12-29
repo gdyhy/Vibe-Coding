@@ -88,7 +88,45 @@ SUGGESTIONS:
 SCORE: X.X/10.0
 """
 
-RUBRICS = {"arch": PROMPT_TEMPLATE, "organic": ORGANIC_PROMPT_TEMPLATE}
+HUMAN_PROMPT_TEMPLATE = """You are a strict 3D human character asset QA judge. Compare the Reference 4-view sheet against the Blender Render sheet (which may include a 5th posed rig-check panel on the right).
+Reference image: {ref}
+Blender Render image: {render}
+
+Use a STRICT 10-POINT DEDUCTION RUBRIC (start from 10.0, list EVERY visible defect across Front, Side, Back, 3/4, and Posed Rig views, then deduct):
+- Head-to-body proportion (~1:7.2), posture, symmetrical A-pose, or silhouette mismatch across Front/Side/Back/3-4 views: -1.0 to -1.5
+- Missing, misaligned, or crude facial/anatomical/costume details (eyes, eyebrows, nose, lips, ears, low chignon bun + dark wood hairpin, open-front straight-collar Beizi with dark-taupe trim & side slits, off-white cross-collar inner Ru, pleated ochre-brown Ruqun skirt + waist sash, sleeves, hands/fingers, flat cloth shoes): -0.5 each
+- Material/shading mismatch (plastic skin or cloth glare, muddy/double face shadows, wrong Song palette, flat untextured fabric, missing woven linen micro-texture): -1.0 to -2.0
+- Skeletal rigging & animation deformation (sleeve-to-torso sticking/粘连, backward/unnatural arm/elbow bend, armpit tearing, hollow chest/neck cutout under collar, hair/bun detaching from head): -1.0 to -2.0 (cap total score at <= 6.5 if severe sleeve sticking, backward bend, or hollow torso cutout is visible)
+- Any clipping (skin/inner skirt poking through Beizi, sleeves clipping torso), floating/disconnected parts, or shoes not grounded on Z=0: cap total score at <= 6.5
+
+Output ONLY:
+DEDUCTIONS:
+- [View] defect (-X.X)
+SUGGESTIONS:
+- Concrete actionable fix for next round
+SCORE: X.X/10.0
+"""
+
+RIG_PROMPT_TEMPLATE = """You are a strict 3D character rigging & skinning QA judge. Inspect the 4-pose Rigging Deformation Audit Sheet (Rest | Wave | Walk | Nod & Head Turn) against the reference character.
+Reference image: {ref}
+Rigging Audit Sheet: {render}
+
+Use a STRICT 10-POINT DEDUCTION RUBRIC (start from 10.0, list EVERY visible rigging/skinning defect across all 4 poses, then deduct):
+- Joint pivot misalignment (shoulder, elbow, wrist, neck, hip, knee pivots noticeably offset from anatomical joints): -1.0 to -2.0
+- Arm/shoulder/elbow/wrist deformation in Wave pose (shoulder puffing, noodle-arm pinching, wrist twist, backward bend, or sleeve-to-torso sticking/粘连): -1.0 to -2.5
+- Skirt/leg deformation in Walk pose (center-crotch ripping, knee collapse, or severe clipping): -1.0 to -2.0
+- Head/neck/collar/hair deformation in Nod & Turn pose (neck kink, bun detachment, or collar distortion): -0.5 to -1.5
+- Any severe mesh collapse, sleeve sticking, or backward joint bend caps total score at <= 6.5 (PASS threshold >= 8.5/10.0).
+
+Output ONLY:
+DEDUCTIONS:
+- [Pose] defect (-X.X)
+SUGGESTIONS:
+- Concrete actionable rigging/weight fix
+SCORE: X.X/10.0
+"""
+
+RUBRICS = {"arch": PROMPT_TEMPLATE, "organic": ORGANIC_PROMPT_TEMPLATE, "human": HUMAN_PROMPT_TEMPLATE, "rig": RIG_PROMPT_TEMPLATE}
 
 
 def _extract_score(text):
@@ -154,7 +192,7 @@ def main():
     ap.add_argument("render_img")
     ap.add_argument("--glb", default="", help="Path to exported .glb; deleted automatically if score < threshold")
     ap.add_argument("--threshold", type=float, default=8.5, help="Passing score threshold (default 8.5)")
-    ap.add_argument("--rubric", choices=["arch", "organic"], default="arch", help="Scoring rubric")
+    ap.add_argument("--rubric", choices=["arch", "organic", "human", "rig"], default="arch", help="Scoring rubric")
     ap.add_argument("--skip-codex", action="store_true", help="Skip external Codex judge")
     ap.add_argument("--skip-claude", action="store_true", help="Skip external Claude judge (paused)")
     args = ap.parse_args()

@@ -25,7 +25,7 @@ trigger: always_on
 2. **内部 `core-builder`（`Gemini 4 Hydrogen` high / `inherit` 档，读写 + 构建）**：
    - 按总指挥契约编写常规业务模块、组件、样式与本地验证。
 3. **内部 `visual-artist`（图形师，主引擎 Google Flow + 兜底内置 `image-generator`）**：
-   - 专门承接所有视觉素材需求（封面、图标、UI、插画、像素图集、基于原图二次编辑，以及 **3D 项目的正交三视图、2K 无缝地面/建筑/织物 PBR 贴图与全景天空**；3D 树冠与草花默认采用 Blender 真实 3D 立体几何与顶点色，禁用平面纸片贴图拼接树冠）。子会话若无 `browser` 权限则先完成项目调色板对齐并输出精准提示词与保存路径，由总指挥主会话调度 `browser` 子 Agent 操作 Google Flow（`https://flow.google.com/`，走 Google AI Pro 会员积分，节省 Antigravity 内置生图额度）生成并下载素材，**默认保存路径为 `E:\develop\Antigravity\picture`**（3D 项目按项目 `assets/textures/raw/`、`assets/concepts/` 保存）；仅当 Google Flow 不可用或用户明确指定时才回退内置 `image-generator`，严禁使用按量计费生图 API Key。
+   - 专门承接所有视觉素材需求（封面、图标、UI、插画、像素图集、基于原图二次编辑，以及 **3D 项目的正交三视图、2K 无缝地面/建筑/织物 PBR 贴图与全景天空**；3D 树冠与草花默认采用 Blender 真实 3D 立体几何与顶点色，禁用平面纸片贴图拼接树冠）。子会话若无 `browser` 权限则先完成项目调色板对齐并输出精准提示词与保存路径，由总指挥主会话调度 `browser` 子 Agent 操作 Google Flow（`https://flow.google.com/`，走 Google AI Pro 会员积分，节省 Antigravity 内置生图额度）生成并下载素材，**默认保存路径为 `<PICTURE_DIR>`**（3D 项目按项目 `assets/textures/raw/`、`assets/concepts/` 保存）；仅当 Google Flow 不可用或用户明确指定时才回退内置 `image-generator`，严禁使用按量计费生图 API Key。
 4. **王牌 Claude 终审与重炮 → 统一走外部 Claude Code CLI（`claude -p`，停用 Antigravity 内置 Claude）**：
    - **停用 Antigravity 内置 Claude**：由于 Antigravity 内置 Claude 额度偏低，**不再通过 `/swarm` 或内置子 Agent 消耗 Antigravity 内置 Claude 额度**（平时也不必刻意为 Claude 开启 `/swarm`）。
    - **全权交由本机 Claude Code CLI（`claude -p`，由 CC Switch 独立控制密钥与模型）**：
@@ -41,7 +41,7 @@ trigger: always_on
    - Windows PowerShell 非交互调用 `codex exec` 时必须关闭 stdin（`$null | codex exec ...`），避免等待标准输入卡住。
    - 并行分片策略：单文件或强耦合微调不强制要求 Codex 开蜂群（Codex 内部会按需自调子 Agent）；仅在可按互不重叠文件白名单彻底拆分的多模块大任务或批量同质任务时，并行拉起 2–3 路 `codex exec`（或 Codex + OpenCode 混编并行），兼顾吞吐与额度稳定。
 6. **外部国产模型执行队 `opencode-worker`（`opencode run -m <provider/model> "<任务>"`）→ 并行副手、超长上下文与 Codex 限流接力队**：
-   - 安装路径：`E:\develop\opencode`（不修改全局 `npm prefix`），配置文件 `~/.config/opencode/opencode.json`（默认主模型设为 `deepseek/deepseek-chat`，`small_model` 固定设为 `deepseek/deepseek-chat`，禁用 `minimax/MiniMax-M3.1-Flash` 作 `small_model` 以避免 `2013` 参数报错）。
+   - 安装路径：`<OPENCODE_DIR>`（不修改全局 `npm prefix`），配置文件 `~/.config/opencode/opencode.json`（默认主模型设为 `deepseek/deepseek-chat`，`small_model` 固定设为 `deepseek/deepseek-chat`，禁用 `minimax/MiniMax-M3.1-Flash` 作 `small_model` 以避免 `2013` 参数报错）。
    - **定位**：(1) 与 Codex 在**互不重叠的文件白名单上并发开发**，加快批量交付；(2) `minimax/MiniMax-M4`（1M 上下文）专责 >500 行超大文件/超长日志分析；(3) 当 ChatGPT Plus 遇到速率限制时自动无缝接力全部日常编码任务。
    - **Windows PowerShell 标准高速派活模板（强制遵守）**：
      - 必须关闭 stdin 并显式放行：`$null | opencode run -m <provider/model> --auto --print-logs --log-level INFO "<短指令>"`（无 `$null |` 与 `--auto` 会在 Windows 下静默挂起）。

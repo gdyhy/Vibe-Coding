@@ -24,7 +24,7 @@ description: 多模型智能体协作总指挥手册（Codex + 国产 OpenCode +
    - 只读终审：`claude -p "<diff范围>" --allowedTools "Read" --permission-mode dontAsk`（要求输出 `VERDICT: PASS / FAIL`）。
    - **75 秒超时兜底与单图拼接**：超过 75 秒无 stdout 输出立刻中止，切 `codex exec -s read-only` 或 `deepseek/deepseek-v4-pro`；需对比两张高清图时，先拼接为单张 `<=1600px` JPEG 并加 `--max-turns 4`，避免连续两次 `Read` 触发超时。
 4. **视觉与 3D 联动**
-   - 生图由 `visual-artist` + `browser` 操作 Google Flow（`https://flow.google.com/`，默认存 `E:\develop\Antigravity\picture`），仅不可用时回退内置 `image-generator`。
+   - 生图由 `visual-artist` + `browser` 操作 Google Flow（`https://flow.google.com/`，默认存 `<PICTURE_DIR>`），仅不可用时回退内置 `image-generator`。
    - 3D 项目联动 `ai-3d-production` 与 `blender-threejs`，优先增量导出并严守零晃动/零穿模/零空气墙基线。
 5. **内部轻量辅助**：`fast-scout`（`flash` 只读检索、日志分诊、多图纯文本质检）；`core-builder` 仅用于小胶水。
 

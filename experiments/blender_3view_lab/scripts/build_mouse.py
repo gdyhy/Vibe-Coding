@@ -1,4 +1,4 @@
-"""blender -b -t 8 --python-exit-code 1 -P scripts/build_mouse.py -- --round 21"""
+"""blender -b -t 8 --python-exit-code 1 -P scripts/build_mouse.py -- --round 23"""
 import argparse
 import sys
 from pathlib import Path
@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import studio_render_sheet as studio
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--round', type=int, default=21)
+parser.add_argument('--round', type=int, default=23)
+parser.add_argument('--reference',type=Path,default=Path('C:/Users/22534/.gemini/antigravity/brain/05c9b6ec-b64f-4f3c-9c25-e97b9c6874ac/mouse_3view_sheet.jpg'))
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 out = ROOT / 'out_mouse'
 out.mkdir(exist_ok=True)
@@ -49,9 +50,9 @@ link(texture('nor_gl'), normal.inputs['Color'])
 link(normal.outputs[0], shader.inputs['Normal'])
 link(texture('rough'), shader.inputs['Roughness'])
 skin = material('Rose skin', (.478,.258,.222), .74,.26)
-ear = material('Pinna', (.358,.162,.127), .66,.38)
+ear = material('Pinna', (.386,.173,.146), .61,.46)
 _pb = ear.node_tree.nodes.get('Principled BSDF')
-_pb.inputs['Subsurface Scale'].default_value = .022
+_pb.inputs['Subsurface Scale'].default_value = .015
 _pb.inputs['Subsurface Radius'].default_value = (1.0,.44,.28)
 # Fine peach fuzz on the pinna reads as a soft velvet sheen.
 _pb.inputs['Sheen Weight'].default_value = .045
@@ -68,7 +69,7 @@ _eb.inputs['Specular IOR Level'].default_value = .52
 _eb.inputs['Coat Weight'].default_value = .31
 _eb.inputs['Coat Roughness'].default_value = .072
 whisker_mat = material('Vibrissae', (1,1,1), .38)
-cream = material('Ivory claw', (.66,.47,.345))
+cream = material('Ivory claw', (.66,.47,.345),.22)
 
 pad = material('Digital cushion',(.51,.226,.193),.76,.18)
 for mat in (skin,ear,pink,pad):
@@ -84,6 +85,67 @@ for mat in (skin,ear,pink,pad):
     bump.inputs['Distance'].default_value = .003
     nt.links.new(grain.outputs['Fac'],bump.inputs['Height'])
     nt.links.new(bump.outputs[0],p.inputs['Normal'])
+
+def articulated_paw(s, hind):
+    count = 5 if hind else 4
+    x,y = (.51,.715) if hind else (.325,-.684)
+    length = .485 if hind else .217
+    bm = bmesh.new()
+    # A strip of shared quads across the palm gives each digit a root face.
+    def section(t,w,h):
+        return [[bm.verts.new((s*(x+w*u),y-length*t,
+                 h*(1+v*(1-.24*u*u)))) for v in (-1,1)]
+                 for u in np.linspace(-1,1,count+1)]
+    prev = None
+    for t,w,h in [(-.26,.044,.048),(-.06,.082,.079),(.24,.094,.068),
+                  (.63,.11,.051),(.84,.135 if hind else .099,.042)]:
+        row = section(t,w if hind else min(w,.099),h)
+        for j in range(count):
+            if prev is None:
+                bm.faces.new(row[j]+row[j+1][::-1])
+            else:
+                for v in (0,1):
+                    bm.faces.new([prev[j][v],prev[j+1][v],row[j+1][v],row[j][v]])
+        if prev:
+            for j in (0,count):
+                bm.faces.new(prev[j]+row[j][::-1])
+        prev = row
+    roots = [bm.faces.new(row[j]+row[j+1][::-1]) for j in range(count)]
+    for j,face in enumerate(roots):
+        k = j-(count-1)/2
+        reach = 1.14*(1+.058*sin(j*5+s))*((.193 if hind else .174)-.019*k*k)
+        pitch = .054 if hind else .049
+        # Stations describe the proximal joint, flexion crease, distal pad and nail.
+        for t,r,lo,hi in [(.12,.025,0,.084),(.33,.028,.002,.094),
+                          (.48,.029,.003,.096),(.59,.024,.003,.069),
+                          (.76,.029,-.002,.064),(.91,.029,-.003,.058),
+                          (.98,.021,0,.047),(1,.014,.019,.047),
+                          (1.05,.013,.017,.042),(1.15,.007,.008,.025),
+                          (1.22,.001,.001,.004)]:
+            cx = s*(x+k*(pitch+(.10-pitch)*min(t,1)**2))
+            cy = y-length*.85-t*reach
+            mid = face.calc_center_median()
+            face = bmesh.ops.extrude_discrete_faces(bm,faces=[face])['faces'][0]
+            for v in face.verts:
+                v.co = (cx+(r if v.co.x>mid.x else -r),cy,hi if v.co.z>mid.z else lo)
+            for edge in face.edges:
+                wall = next(f for f in edge.link_faces if f != face)
+                wall.material_index = 2 if t>1 else int(t>=.76 and wall.calc_center_median().z<.015)
+        face.material_index = 2
+    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+    assert all(e.is_manifold for e in bm.edges)
+    data = bpy.data.meshes.new('Paw')
+    for m in (skin,pad,cream):
+        data.materials.append(m)
+    bm.to_mesh(data)
+    bm.free()
+    pivot = V((s*x,y,0))
+    data.transform(Matrix.Translation(pivot)@Matrix.Scale(.91,4)@Matrix.Rotation(s*(.130 if hind else .115),4,'Z')@Matrix.Translation(-pivot))
+    data.polygons.foreach_set('use_smooth',[True]*len(data.polygons))
+    obj = bpy.data.objects.new('Sole hind' if hind else 'Sole front',data)
+    scene.collection.objects.link(obj)
+    sub = obj.modifiers.new('Joint smoothing','SUBSURF')
+    sub.levels = sub.render_levels = 3
 
 def mesh(name, verts, faces, mat, levels=3):
     data = bpy.data.meshes.new(name)
@@ -143,20 +205,20 @@ oval('Chin',(0,-1.552,.974),(.169,.217,.093),fur,0)
 body = loft('Mantle', [[(w*cos(a),y,(hi+lo)/2+(hi-lo)*sin(a)/2)
                         for a in angles(32)] for y,w,lo,hi in profile],fur,0)
 for s in (-1,1):
-    oval('Pad',(s*.083,-1.646,1.066),(.148,.194,.138),fur,0)
-    oval('Cheek',(s*.208,-1.077,1.159),(.277,.396,.302),fur,0)
+    oval('Pad',(s*.083,-1.646,1.066),(.158,.198,.147),fur,0)
+    oval('Cheek',(s*.208,-1.077,1.159),(.290,.401,.314),fur,0)
     oval('Brow',(s*.255,-1.271,1.496),(.088,.136,.058),fur,0)
     oval('Shoulder',(s*.313,-.403,.865),(.232,.431,.485),fur,0)
     # Tall, low haunches swell smoothly from the flank down to the feet.
     oval("Haunch",(s*.346,.667,.760),(.337,.547,.567),fur,0)
     for hind,sections in enumerate([
-        [(.327,-.774,.062,.065,.079),(.325,-.751,.111,.059,.075),(.32,-.727,.160,.065,.082),
-         (.328,-.674,.262,.094,.124),(.35,-.589,.411,.135,.184),
-         (.387,-.382,.59,.165,.196),(.398,-.411,.782,.208,.222),
+        [(.327,-.774,.062,.065,.079),(.325,-.751,.111,.059,.075),(.318,-.742,.160,.065,.082),
+         (.322,-.694,.262,.094,.124),(.344,-.569,.411,.135,.184),
+         (.384,-.417,.59,.165,.196),(.398,-.411,.782,.208,.222),
          (.372,-.501,1.01,.209,.237)],
         [(.517,.691,.063,.082,.108),(.515,.755,.094,.095,.126),(.519,.789,.146,.091,.112),
-         (.524,.806,.197,.104,.121),(.521,.778,.289,.104,.121),
-         (.514,.591,.392,.145,.19),(.506,.431,.555,.228,.268),
+         (.529,.822,.197,.104,.121),(.528,.768,.289,.104,.121),
+         (.517,.566,.392,.145,.19),(.506,.431,.555,.228,.268),
          (.462,.483,.710,.261,.355),(.431,.605,.940,.260,.363),
          (.382,.665,1.172,.189,.257)]]):
         loft('Limb',[[(s*x+(w*(.76 if z<.25 else .86) if hind else w)*cos(a),y+d*sin(a),z) for a in angles(18)]
@@ -274,17 +336,17 @@ for v in data.vertices:
     v.co.y += rump*(.063*exp(-((abs(x)-.391)/.20)**2)-.025*exp(-(x/.2)**2))
     v.co.x *= 1-.008*exp(-((z-1.18)/.20)**2-((y-.61)/.47)**2)
     scapula = exp(-((y+.19+.29*(z-.84))/.134)**2-((z-.84)/.38)**2)
-    neck = exp(-((y+.756-.30*(z-1.15))/.132)**2-((z-1.15)/.32)**2)
-    v.co.x *= 1-.033*scapula-.041*neck
+    neck = exp(-((y+.756-.30*(z-1.15))/.186)**2-((z-1.15)/.32)**2)
+    v.co.x *= 1-.022*scapula-.017*neck
     # Seat the ear against the skull without crossing the inner concha.
     seat = exp(-((y+.733)/.160)**2-((z-1.556)/.142)**2)
-    v.co.x *= 1-.184*seat
+    v.co.x *= 1-.120*seat
     v.co.x *= 1-.045*exp(-((y+.042)/.54)**2-((z-1.193)/.24)**2)
     # Carry the rib cage up toward the scapula without raising the spine.
     v.co.x *= 1+.085*exp(-((y-.364)/.382)**2-((z-1.344)/.196)**2)
     v.co.x *= 1+.020*exp(-((y-.674)/.282)**2-((z-.826)/.232)**2)
     # Sleek, softly rounded mystacial cushions meeting at a delicate V-philtrum cleft.
-    v.co.x *= 1-.044*exp(-((y+1.51)/.095)**2-((z-1.056)/.13)**2)
+    v.co.x *= 1-.012*exp(-((y+1.51)/.095)**2-((z-1.056)/.13)**2)
     v.co.y -= .020*exp(-((abs(x)-.108)/.072)**2-((y+1.845)/.080)**2-((z-1.032)/.065)**2)
     v.co.y += .032*exp(-(x/.028)**2-((y+1.80)/.085)**2-((z-.995)/.058)**2)
     v.co.y += .012*exp(-(x/.022)**2-((y+1.81)/.065)**2-((z-1.052)/.035)**2)
@@ -293,7 +355,7 @@ for v in data.vertices:
     f = .5+.5*np.tanh((pale_border(x,y)+feather-z)*6.2)
     nose = np.clip((-y-1.795)/.063,0,1)*exp(-((x/.092)**4+((z-1.102)/.076)**4))
     # Warm earthy brown-agouti back over brighter creamy-ivory throat/chest/belly.
-    coat = np.array([.356,.303,.261])+f*np.array([1.18,1.105,.963])
+    coat = np.array([.377,.322,.279])+f*np.array([1.18,1.105,.963])
     coat *= 1-.155*np.clip((y-.44)/.64,0,1)
     coat *= 1-.12*exp(-((y-.47)/.38)**2-((z-.41)/.17)**2)
     # Ivory underlip and chin fade laterally into the whisker cushions.
@@ -303,16 +365,16 @@ for v in data.vertices:
     halo = exp(-((q-1.25)/.48)**2)
     coat += halo*np.array([.14,.125,.09])
     fleck = sin(11*y+4*sin(5*z))*cos(13*z+6*x)+.22*sin(28*x+19*y)*cos(26*z)
-    coat *= 1-.27*valley-.13*scapula-.17*neck-.59*exp(-q*1.68)
+    coat *= 1-.27*valley-.095*scapula-.075*neck-.59*exp(-q*1.68)
     # The bib stays light along the midline and falls into a darker forelimb.
     brisket = exp(-((y+.575)/.52)**2-((z-.57)/.404)**2)
     whisker_pad = exp(-((y+1.687)/.181)**2-((z-1.061)/.106)**2)
-    coat *= 1-.225*brisket-.30*whisker_pad
+    coat *= 1-.225*brisket-.21*whisker_pad
     coat *= 1-.16*exp(-(x/.287)**2-((y+.684)/.42)**2-((z-.60)/.36)**2)
     belly_patch = exp(-((y+.015)/.29)**2-((z-.436)/.182)**2)
     coat *= 1+.43*belly_patch+.21*exp(-((y+.924)/.28)**2-((z-.76)/.185)**2)
     coat *= 1-.19*exp(-((y+1.51)/.082)**2-((z-1.056)/.12)**2)
-    coat *= 1+(.128-.058*f)*fleck
+    coat *= 1+(.096-.041*f)*fleck
     # Let the pink skin show through the thinning coat over the wrist and heel.
     ankle = np.clip((.316-z)/.20,0,1)
     coat = coat*(1-ankle)+np.array([1.37,.693,.593])*ankle
@@ -344,10 +406,13 @@ for s in (-1,1):
                 fold += .018*exp(-((h+.43-.22*b+.14*b*b)/.082)**2-((b-.045)/.39)**2)
                 fold += .006*exp(-((b-.46-.30*h+.52*h*h)/.071)**2-((h+.16)/.39)**2)
                 fold += .016*exp(-((h-.16+.28*b+.38*b*b)/.075)**2-((b+.40)/.28)**2)
-                fold *= min(1.,(1-r)*6)
-                bowl = -.148*(1-r*r)**1.38-.050*exp(-((h+.18)/.29)**2-((b+.42)/.23)**2)
-                depth = bowl+.013*h*b+.004*exp(-((r-.980)/.019)**2)
-                depth += -.0019-.015*(1-r*r) if back else fold
+                fold *= .66*min(1.,(1-r)*6)
+                bowl = -.135*(1-r*r)**1.38-.043*exp(-((h+.18)/.29)**2-((b+.42)/.23)**2)
+                # Thin membrane with a rounded, forward-curling helix.
+                roll = exp(-((r-.968)/.044)**2)
+                wall = .0014+.009*(1-r*r)+.006*roll
+                depth = bowl+.013*h*b+.012*roll
+                depth += -wall if back else fold
                 ring.append(c+u*(.303*h*(1-.018*b+.022*sin(3*a+s))+.104*b)+
                             V((s*.034*exp(-((b+.42)/.36)**2-((h+.15)/.62)**2),
                                .038*b,.321*b-(.012+.016*s)*h-.009*h*h))+front*depth)
@@ -368,7 +433,7 @@ for s in (-1,1):
         canal_core = exp(-((h+.24)/.10)**2-((b+.44)/.09)**2)
         base_shade = .55*exp(-((h+.18)/.40)**2-((b+.38)/.36)**2)
         cartilage = exp(-((b+.077-.53*h+1.03*h*h)/.121)**2-((h+.10)/.39)**2)
-        shade = 1.02*base_shade + .62*canal + .28*canal_core - .17*cartilage
+        shade = .88*base_shade + .53*canal + .22*canal_core - .17*cartilage
         shade -= .08*exp(-((b-.257-.29*h+.99*h*h)/.124)**2-((h+.10)/.41)**2)
         vein = .058*sin(27*h+4*sin(6*b))*exp(-((b-.10)/.62)**2)
         vein -= .13*exp(-((h+.31-.37*b-.048*sin(7*b))/.048)**2-((b-.13)/.48)**2)
@@ -406,34 +471,7 @@ for s in (-1,1):
             arc.append((*(pt+outward*(.048+(.008 if sign>0 else .001)*sin(t))),.003+(.007 if sign>0 else .0016)*sin(t)))
         sweep('Eyelid',arc,lid,2)
     for hind in (False,True):
-        x,y = (.51,.715) if hind else (.325,-.684)
-        length = .485 if hind else .217
-        before = set(scene.objects)
-        broad = 1.04 if hind else .88
-        loft('Sole', [[(s*(x+broad*w*cos(a)),y-length*t,h*(1.03 if hind else 1.13)+min(h*1.12,.071)*sin(a))
-                       for a in angles(14)] for t,w,h in
-                       [(-.26,.048,.052),(-.07,.077,.077),(.10,.091,.076),(.36,.097,.055),(.72,.110,.046),
-                        (.88,.105,.038),(.99,.081,.030)]],skin)
-        for j in range(5 if hind else 4):
-            k = j-(2 if hind else 1.5)
-            reach = 1.14*(1+.058*sin(j*5+s))*((.193 if hind else .174)-.019*k*k)
-            spread = (.054,.046) if hind else (.049,.051)
-            slender = .86 if hind else .845
-            loft('Digit', [[(s*(x+k*(spread[0]+spread[1]*t**2)+slender*r*cos(a)),y-length*.85-t*reach,
-                             1.12*(h+min(slender*r,h)*sin(a))) for a in angles(10)]
-                 for t,r,h in [(-.22,.046,.042),(.07,.047,.044),(.24,.042,.046),(.43,.038,.047),(.57,.033,.039),(.72,.029,.031),
-                               (.87,.031,.028),(.97,.026,.026),(1.025,.014,.024)]],skin,2)
-            tip_x = s*(x+k*(spread[0]+spread[1]))
-            tip_y = y-length*.85-reach
-            oval('Toe pad',(tip_x,tip_y+.027,.017),(.026,.034,.017),pad,1)
-            sweep('Claw',[(tip_x,tip_y+.022,.035,.014),(tip_x,tip_y-.005,.031,.012),
-                          (tip_x+s*k*.003,tip_y-.029,.018,.006),
-                          (tip_x+s*k*.004,tip_y-.042,.002,.00065)],cream,2,8)
-        # Splay the feet outward about the ankle (hind feet strongly).
-        pivot = V((s*x,y,0))
-        turn = Matrix.Translation(pivot)@Matrix.Rotation(s*(.130 if hind else .115),4,'Z')@Matrix.Translation(-pivot)
-        for part in set(scene.objects)-before:
-            part.data.transform(turn)
+        articulated_paw(s,hind)
     for j in range(11):
         x,y,z = .085+.023*(j%3),-1.768+.029*(j%3),1.012+.026*(j%5)
         slope = (j-4.5)*.082+.024*sin(37*j+s)
@@ -533,7 +571,14 @@ tail_path = [(0,1.035,.487,.100),(-.013,1.213,.398,.094),(-.054,1.376,.296,.088)
 # Keep the lower edge of the taper on the floor.
 tail_path = [(x,y,z-.08*r if i<5 else .865*r,.92*r)
              for i,(x,y,z,r) in enumerate(tail_path)]
-tail = sweep('Tail',tail_path,tail_mat,3,16)
+# Refine the centerline and taper together before constructing sweep frames.
+rest_stations = tail_path[6:]
+for _ in range(2):
+    points = np.asarray(tail_path)
+    delta = np.diff(points,axis=0)
+    pairs = np.stack((points[:-1]+.25*delta,points[1:]-.25*delta),axis=1)
+    tail_path = np.vstack((points[0],pairs.reshape(-1,4),points[-1])).tolist()
+tail = sweep('Tail',tail_path,tail_mat,2,16)
 distance = np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(tail_path)[:,:3],axis=0),axis=1))]
 tail_uv = tail.data.uv_layers.new()
 for i,face in enumerate(tail.data.polygons[:-2]):
@@ -543,21 +588,21 @@ for i,face in enumerate(tail.data.polygons[:-2]):
         tail_uv.data[loop].uv = ((16 if col==15 and j==0 else j)/16,distance[station]*4.85)
 # Subdivision shrinks the control cage. Flatten the actual contact patches.
 for part in list(scene.objects):
-    if part.name.startswith(('Digit','Sole','Tail','Claw','Toe pad')):
+    if part.name.startswith(('Sole','Tail')):
         active(part)
         bpy.ops.object.modifier_apply(modifier=part.modifiers[0].name)
         low = min(v.co.z for v in part.data.vertices)
-        flatten = .0003 if part.name.startswith(('Claw','Tail')) else .005
+        flatten = .0003 if part.name.startswith('Tail') else .005
         for vertex in part.data.vertices:
             if part == tail:
                 # Preserve each resting section independently of the deepest ring.
                 vertex.co.z = max(0,vertex.co.z-.0004)
             else:
                 vertex.co.z = max(0,vertex.co.z-low-flatten)
-        if part.name.startswith(('Digit','Claw')):
+        if part.name.startswith('Sole'):
             assert min(v.co.z for v in part.data.vertices)<1e-6, part.name
         if part.name.startswith('Tail'):
-            for station in tail_path[6:]:
+            for station in rest_stations:
                 assert any(v.co.z == 0 and (v.co.xy-V(station[:2])).length < .042
                            for v in part.data.vertices), station
             part.data.update()
@@ -592,6 +637,68 @@ per_vertex[corners] = coords
 assert np.max(np.abs(per_vertex[corners]-coords)) < 2e-6
 skin_uv.foreach_set('uv',per_vertex[corners].ravel())
 skin_mesh.update()
+
+def project_markings(mesh):
+    # Use the same camera basis and horizontal flip as the final sheet.
+    # Bake the two overlapping UV samples into COLOR_0 so standard glTF
+    # viewers multiply them by the original high frequency fur texture.
+    src = bpy.data.images.load(str(args.reference))
+    if tuple(src.size) != (2048,2048):
+        raise ValueError('Expected the aligned 2048 x 2048 mouse sheet')
+    pixels = np.empty((2048,2048,4),np.float32)
+    src.pixels.foreach_get(pixels.ravel())
+    pixels = pixels[::-1,:,:3]
+    xyz = np.empty((len(mesh.vertices),3),np.float32)
+    mesh.vertices.foreach_get('co',xyz.ravel())
+    x,y,z = xyz.T
+    layer = mesh.color_attributes['Mantle']
+    colors = np.empty((len(x),4),np.float32)
+    layer.data.foreach_get('color',colors.ravel())
+
+    def smooth(t):
+        t = np.clip(t,0,1)
+        return t*t*(3-2*t)
+
+    def paint(crop,direction,scale,height,offset,mask):
+        basis = V(direction).to_track_quat('-Z','Y').to_matrix()
+        u,v,_ = ((xyz-(0,.026,height))@np.asarray(basis)).T
+        u = 512-(u-offset)*1024/scale
+        v = 512-v*1024/scale
+        weight = mask(u,v)
+        left,top,img = crop
+        # Bilinear lookup in crop-local UVs, with a smooth zero border.
+        a,b = u-left,v-top
+        h,w = img.shape[:2]
+        weight *= smooth(np.minimum.reduce([a,b,w-1-a,h-1-b])/16)
+        keep = weight>0
+        a,b = a[keep],b[keep]
+        i,j = a.astype(int),b.astype(int)
+        du,dv = (a-i)[:,None],(b-j)[:,None]
+        sample = ((1-du)*img[j,i]+du*img[j,i+1])*(1-dv)
+        sample += ((1-du)*img[j+1,i]+du*img[j+1,i+1])*dv
+        # Normalize out studio illumination, retaining local pigment variation.
+        tint = np.clip(sample/np.array([.205,.146,.105]),.38,1.85)
+        colors[keep,:3] *= 1+.58*weight[keep,None]*(tint-1)
+
+    def face(u,v):
+        d = abs(u-512)
+        oval = ((d/131)**2+((v-463)/139)**2)
+        eyes = ((d-77)/34)**2+((v-445)/39)**2
+        nose = (d/39)**2+((v-557)/36)**2
+        return (smooth((1-oval)/.32)*smooth((eyes-1)/.8)*
+                smooth((nose-1)/.8)*smooth((-y-.94)/.29))
+
+    def flank(u,v):
+        ribs = ((u-521)/182)**2+((v-510)/113)**2
+        thigh = ((u-675)/124)**2+((v-549)/148)**2
+        return smooth((1-np.minimum(ribs,thigh))/.35)*smooth((abs(x)-.12)/.32)
+
+    paint((372,315,pixels[315:610,1396:1676]),(0,-1,.094),3.67,1.11,0,face)
+    paint((326,380,pixels[1404:1734,326:815]),(-1,-.036,.103),4.24,1.073,.145,flank)
+    layer.data.foreach_set('color',colors.ravel())
+    mesh.update()
+
+project_markings(skin_mesh)
 
 # Export the active colors directly. A shader mix alone can produce a white
 # COLOR_0 and park the actual tint in COLOR_1, ignored by most viewers.
@@ -848,11 +955,11 @@ def groom():
     for obj in scene.objects:
         if obj.name.startswith('Tail'):
             feather(obj,4800,tail_weight,(.020,.048),(.06,.22),tail_comb)
-        elif obj.name.startswith(('Sole','Digit')):
+        elif obj.name.startswith('Sole'):
             spread = .130 if float(np.mean([v.co.y for v in obj.data.vertices])) > 0 else .115
             def paw_comb(r,spread=spread):
                 return np.column_stack([np.sign(r[:,0])*spread,-np.ones(len(r)),np.full(len(r),-.10)])
-            feather(obj,1100 if obj.name.startswith('Sole') else 220,paw_weight,(.012,.030),(.05,.20),paw_comb,pale_mix=True)
+            feather(obj,2050,paw_weight,(.012,.030),(.05,.20),paw_comb,pale_mix=True)
     base = root+.0004*normal
     pieces = [(base,tip,width)]+list(zip(feather_roots,feather_tips,feather_widths))
     if ear_roots:
@@ -879,10 +986,10 @@ def groom():
     # Modulate whole locks together so the comb direction survives denoising.
     lock = rng.normal(0,.112,len(count))[inv]
     bib = np.exp(-((y+1.04)/.54)**2-((z-.76)/.19)**2)
-    gain = 1+.54*chin+.10*nape+.13*bib-.21*fold+lock
+    gain = 1+.54*chin+.10*nape+.13*bib-.13*fold+lock
     bib_shadow = np.exp(-((y+.54)/.59)**2-((z-.576)/.41)**2)
     pad_shadow = np.exp(-((y+1.683)/.198)**2-((z-1.057)/.12)**2)
-    gain *= 1-.27*bib_shadow-.24*pad_shadow
+    gain *= 1-.27*bib_shadow-.17*pad_shadow
     gain *= 1-.21*np.exp(-(x/.287)**2-((y+.684)/.42)**2-((z-.60)/.36)**2)
     gain *= 1+.29*np.exp(-((y+.015)/.29)**2-((z-.436)/.18)**2)
     gain *= 1+.12*np.exp(-((y+.946)/.29)**2-((z-.764)/.158)**2)

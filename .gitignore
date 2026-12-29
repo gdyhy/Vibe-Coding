@@ -44,5 +44,8 @@ tmp/
 temp/
 scratch/
 
-# 超大 3D 模型二进制（超过 GitHub 100MB 限制，保留在本地）
+# 超大 3D 模型二进制（超过 GitHub 100MB 限制，保留在本地；仅放行 3 个开源展示模型）
 *.glb
+!experiments/blender_3view_lab/out/song_house.glb
+!experiments/blender_3view_lab/out_mouse/mouse.glb
+!experiments/blender_3view_lab/out_commoner_hunyuan/song_commoner_mixamo.glb

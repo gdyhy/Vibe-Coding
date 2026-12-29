@@ -65,13 +65,14 @@ flowchart LR
 
 ---
 
-## 效果展示（Showcases）
+## 效果展示（Showcases · 3 个开源 3D 模型）
 
-以下 3D 场景与模型均为上述方法论在真实项目中的实测产出展示：
+以下 3 个 `.glb` 模型均已随仓库开源，可直接下载或本地预览：
 
-| 纯自然场景底座（Three.js 离线） | 北宋民居 R21（`8.60 / 10.0`） | 北宋民居风格老鼠 R21（IoU `94.7%`） |
+| 北宋民居 R21（`8.60 / 10.0`） | 北宋民居风格老鼠 R23（IoU `94.7%`） | 北宋平民女子 · Mixamo 动捕 M20（64 骨） |
 | :---: | :---: | :---: |
-| ![主场景底座](renders/part1_overview.png) | ![北宋民居 R21](experiments/blender_3view_lab/out/song_house_r21.png) | ![老鼠 R21](experiments/blender_3view_lab/out_mouse/mouse_r21.png) |
+| ![北宋民居 R21](experiments/blender_3view_lab/out/song_house_r21.png) | ![老鼠 R23](experiments/blender_3view_lab/out_mouse/mouse_r23.png) | ![北宋平民女子 M20](experiments/blender_3view_lab/out_commoner_hunyuan/mixamo_audit_m20.png) |
+| [下载 `song_house.glb` (26.6 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out/song_house.glb) | [下载 `mouse.glb` (37.8 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out_mouse/mouse.glb) | [下载 `song_commoner_mixamo.glb` (8.4 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out_commoner_hunyuan/song_commoner_mixamo.glb) |
 
 <details>
 <summary>本地启动展示页面</summary>

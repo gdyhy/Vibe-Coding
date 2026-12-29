@@ -1,0 +1,41 @@
+{
+  "project": "",
+  "target": "",
+  "budget": {
+    "triangles": null,
+    "texture_px": null,
+    "frame_ms": null
+  },
+  "assets": [
+    {
+      "id": "",
+      "grade": "A",
+      "dimensions_m": [],
+      "seed": null,
+      "source": "",
+      "rights": "",
+      "status": "planned",
+      "version": "",
+      "dependencies": [],
+      "instances": [
+        {
+          "position_m": [
+            0,
+            0,
+            0
+          ],
+          "rotation_deg": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

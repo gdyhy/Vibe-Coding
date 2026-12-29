@@ -39,7 +39,12 @@
   <div class="model-switch">
     <a href="?model=house" data-model="house">北宋民居</a>
     <a href="?model=mouse" data-model="mouse">北宋老鼠</a>
+    <a href="?model=commoner" data-model="commoner">北宋平民女子(混元)</a>
   </div>
+</div>
+<div class="hud" id="morph-panel" hidden style="left:auto;right:16px;width:240px;">
+  <h1 style="display:flex;justify-content:space-between;align-items:center;">表情测试<button id="morph-reset" style="font-size:11px;padding:2px 8px;border:1px solid #d0cec8;border-radius:999px;background:#fff;cursor:pointer;">重置</button></h1>
+  <div id="morph-sliders" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:12px;"></div>
 </div>
 <div class="controls">
   <button data-view="iso" class="active">3/4透视</button>
@@ -186,7 +191,8 @@ window.addEventListener('resize', () => {
 });
 
 const params = new URLSearchParams(window.location.search);
-const modelKey = params.get('model') === 'mouse' ? 'mouse' : 'house';
+const reqModel = params.get('model');
+const modelKey = reqModel === 'mouse' ? 'mouse' : (reqModel === 'commoner' ? 'commoner' : 'house');
 const MODELS = {
   house: {
     url: './out/song_house.glb',
@@ -194,9 +200,14 @@ const MODELS = {
     loadText: '正在加载北宋民居模型 (song_house.glb)...',
   },
   mouse: {
-    url: './out_mouse/mouse.glb?v=r21',
-    title: '北宋民居风格老鼠 · R21（轮廓IoU 94.7%）',
+    url: './out_mouse/mouse.glb?v=r23',
+    title: '北宋民居风格老鼠 · R23（耳廓与全面精修）',
     loadText: '正在加载北宋老鼠模型 (mouse.glb)...',
+  },
+  commoner: {
+    url: './out_commoner_hunyuan/song_commoner_mixamo.glb?v=m20',
+    title: '北宋平民女子 · 混元3D + Mixamo真实挥手（M20）',
+    loadText: '正在加载混元 3D + Mixamo 动捕模型 (song_commoner_mixamo.glb)...',
   },
 };
 const activeModel = MODELS[modelKey];
@@ -218,6 +229,11 @@ loader.load(
         meshCount += 1;
         obj.castShadow = true;
         obj.receiveShadow = true;
+        if (obj.material && (obj.material.transparent || obj.name.toLowerCase().includes('ponytail'))) {
+          obj.material.alphaTest = 0.35;
+          obj.material.side = THREE.DoubleSide;
+          obj.material.needsUpdate = true;
+        }
       }
     });
     const box = new THREE.Box3().setFromObject(root);
@@ -225,15 +241,212 @@ loader.load(
     const size = box.getSize(new THREE.Vector3());
     root.position.set(-center.x, -box.min.y, -center.z);
     scene.add(root);
+    root.updateMatrixWorld(true);
 
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    baseRadius = Math.max(sphere.radius * 2.4, 4);
-    baseTargetY = size.y * 0.45;
+    baseRadius = modelKey === 'commoner' ? Math.max(sphere.radius * 2.5, 2.2) : Math.max(sphere.radius * 2.4, 4);
+    baseTargetY = size.y * (modelKey === 'commoner' ? 0.54 : 0.45);
     orbit.radius = baseRadius;
     orbit.target.set(0, baseTargetY, 0);
     updateCamera();
 
-    statsEl.textContent = `网格数: ${meshCount} | 尺寸: ${size.x.toFixed(2)}m × ${size.y.toFixed(2)}m × ${size.z.toFixed(2)}m`;
+    const morphMeshes = [];
+    const morphNames = new Set();
+    const allMorphMeshes = [];
+    const boneMap = {};
+    root.traverse((obj) => {
+      if (obj.isMesh && obj.morphTargetDictionary) {
+        allMorphMeshes.push(obj);
+        const visibleKeys = Object.keys(obj.morphTargetDictionary).filter((k) => !k.startsWith('Elbow'));
+        if (visibleKeys.length > 0) {
+          morphMeshes.push(obj);
+          visibleKeys.forEach((k) => morphNames.add(k));
+        }
+      }
+      if (obj.isBone && !boneMap[obj.name]) {
+        boneMap[obj.name] = obj;
+        obj.userData.restQuat = obj.quaternion.clone();
+        obj.userData.restWorldQuat = obj.getWorldQuaternion(new THREE.Quaternion());
+        const preferredChild = obj.name === 'hand_r'
+          ? obj.children.find((c) => c.name === 'middle_01_r')
+          : (obj.name === 'hand_l' ? obj.children.find((c) => c.name === 'middle_01_l') : null);
+        const childBone = preferredChild || obj.children.find((c) => c.isBone);
+        obj.userData.localDir = childBone && childBone.position.lengthSq() > 1e-8
+          ? childBone.position.clone().normalize()
+          : new THREE.Vector3(0, 1, 0);
+        const fMatch = obj.name.match(/^(index|middle|ring|pinky|thumb)_(01|02|03)_(l|r)$/);
+        if (fMatch) {
+          const [, fName, , side] = fMatch;
+          const worldFlex = fName === 'thumb'
+            ? new THREE.Vector3(0, side === 'r' ? -0.75 : 0.75, side === 'r' ? 0.66 : -0.66).normalize()
+            : new THREE.Vector3(0, 0, side === 'r' ? 1 : -1);
+          obj.userData.flexAxisLocal = worldFlex
+            .applyQuaternion(obj.userData.restWorldQuat.clone().invert())
+            .normalize();
+        }
+        if (obj.name === 'lowerarm_r' || obj.name === 'lowerarm_l') {
+          obj.userData.hingeAxisLocal = new THREE.Vector3(-1, 0, 0)
+            .applyQuaternion(obj.userData.restWorldQuat.clone().invert())
+            .normalize();
+        }
+      }
+    });
+    const boneCount = Object.keys(boneMap).length;
+    const morphPanel = document.getElementById('morph-panel');
+    const morphSliders = document.getElementById('morph-sliders');
+    if (morphNames.size > 0) {
+      const labels = { Blink: '眨眼 (Blink)', Smile: '微笑 (Smile)', MouthOpen: '张口 (MouthOpen)', Frown: '皱眉 (Frown)', BrowUp: '挑眉 (BrowUp)' };
+      const inputs = [];
+      morphSliders.innerHTML = '';
+      for (const name of morphNames) {
+        const row = document.createElement('label');
+        row.style.cssText = 'display:flex;flex-direction:column;gap:2px;';
+        row.innerHTML = `<span style="display:flex;justify-content:space-between;"><span>${labels[name] || name}</span><output>0%</output></span><input type="range" min="0" max="100" value="0" data-morph="${name}" style="width:100%;">`;
+        const input = row.querySelector('input');
+        const out = row.querySelector('output');
+        input.addEventListener('input', () => {
+          const val = Number(input.value) / 100;
+          out.textContent = `${input.value}%`;
+          morphMeshes.forEach((m) => {
+            const idx = m.morphTargetDictionary[name];
+            if (idx !== undefined) m.morphTargetInfluences[idx] = val;
+          });
+        });
+        inputs.push([input, out, name]);
+        morphSliders.appendChild(row);
+      }
+      document.getElementById('morph-reset').onclick = () => {
+        inputs.forEach(([input, out, name]) => {
+          input.value = '0';
+          out.textContent = '0%';
+          morphMeshes.forEach((m) => {
+            const idx = m.morphTargetDictionary[name];
+            if (idx !== undefined) m.morphTargetInfluences[idx] = 0;
+          });
+        });
+      };
+      morphPanel.hidden = false;
+    }
+
+    if (gltf.animations && gltf.animations.length > 0) {
+      const mixer = new THREE.AnimationMixer(root);
+      const animSection = document.createElement('div');
+      animSection.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #e2e0da;';
+      animSection.innerHTML = `<div style="font-size:13px;font-weight:600;margin-bottom:6px;">Mixamo 真实动捕 (${boneCount} 骨)</div><div id="anim-btns" style="display:flex;flex-wrap:wrap;gap:6px;"></div>`;
+      morphPanel.appendChild(animSection);
+      const animBtns = animSection.querySelector('#anim-btns');
+      const clipLabels = { Waving: '挥手 (Waving)', Idle: '呼吸待机 (Idle)', Walking: '步行 (Walking)' };
+      const clipSpeeds = { Waving: 0.90, Walking: 0.90, Idle: 0.90 };
+      const speedRow = document.createElement('label');
+      speedRow.style.cssText = 'display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:12px;';
+      speedRow.innerHTML = `<span style="display:flex;justify-content:space-between;"><span>播放速度</span><output id="speed-out">0.45x</output></span><input id="speed-slider" type="range" min="0.2" max="1.5" step="0.05" value="0.45" style="width:100%;">`;
+      animSection.appendChild(speedRow);
+      const speedSlider = speedRow.querySelector('#speed-slider');
+      const speedOut = speedRow.querySelector('#speed-out');
+      speedSlider.oninput = () => {
+        const v = Number(speedSlider.value);
+        mixer.timeScale = v;
+        speedOut.textContent = `${v.toFixed(2)}x`;
+      };
+      let currentAction = null;
+      const playClip = (clipName, activeBtn) => {
+        if (currentAction) currentAction.stop();
+        if (clipName === '__rest') {
+          const idleClip = gltf.animations.find((c) => c.name === 'Idle');
+          if (idleClip) {
+            currentAction = mixer.clipAction(idleClip);
+            currentAction.reset().play();
+            mixer.timeScale = 0;
+            mixer.update(0);
+          } else {
+            Object.values(boneMap).forEach((b) => {
+              if (b.userData.restQuat) b.quaternion.copy(b.userData.restQuat);
+            });
+            currentAction = null;
+          }
+        } else {
+          const clip = gltf.animations.find((c) => c.name === clipName) || gltf.animations[0];
+          if (clip) {
+            const spd = clipSpeeds[clip.name] ?? 0.65;
+            mixer.timeScale = spd;
+            speedSlider.value = String(spd);
+            speedOut.textContent = `${spd.toFixed(2)}x`;
+            currentAction = mixer.clipAction(clip);
+            currentAction.reset().play();
+          }
+        }
+        animBtns.querySelectorAll('button').forEach((other) => {
+          const on = other === activeBtn;
+          other.style.background = on ? '#2c2a27' : '#fff';
+          other.style.color = on ? '#fff' : '#222';
+          other.style.borderColor = on ? '#2c2a27' : '#d0cec8';
+        });
+      };
+      gltf.animations.forEach((clip, idx) => {
+        const btn = document.createElement('button');
+        btn.textContent = clipLabels[clip.name] || clip.name;
+        btn.dataset.anim = clip.name;
+        btn.style.cssText = 'font-size:12px;padding:4px 9px;border:1px solid #d0cec8;border-radius:999px;background:#fff;cursor:pointer;';
+        btn.onclick = () => playClip(clip.name, btn);
+        animBtns.appendChild(btn);
+        if (clip.name === 'Waving' || (idx === 0 && !gltf.animations.some((c) => c.name === 'Waving'))) {
+          playClip(clip.name, btn);
+        }
+      });
+      const restBtn = document.createElement('button');
+      restBtn.textContent = '自然站立';
+      restBtn.dataset.anim = 'rest';
+      restBtn.style.cssText = 'font-size:12px;padding:4px 9px;border:1px solid #d0cec8;border-radius:999px;background:#fff;cursor:pointer;';
+      restBtn.onclick = () => playClip('__rest', restBtn);
+      animBtns.appendChild(restBtn);
+      window.__mixer = mixer;
+      window.__boneMap = boneMap;
+      morphPanel.hidden = false;
+    } else if (boneCount > 0) {
+      const animSection = document.createElement('div');
+      animSection.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #e2e0da;';
+      animSection.innerHTML = `<div style="font-size:13px;font-weight:600;margin-bottom:6px;">动作测试 (${boneCount} 骨)</div><div id="anim-btns" style="display:flex;flex-wrap:wrap;gap:6px;"></div>`;
+      morphPanel.appendChild(animSection);
+      const animBtns = animSection.querySelector('#anim-btns');
+      const actions = [
+        ['rest', '自然站立'],
+        ['idle', '呼吸待机'],
+        ['nod', '点头致意'],
+        ['wave', '抬手挥手'],
+        ['fingers', '手指屈伸'],
+        ['walk', '原地步行'],
+      ];
+      actions.forEach(([key, label]) => {
+        const btn = document.createElement('button');
+        btn.textContent = label;
+        btn.dataset.anim = key;
+        btn.style.cssText = 'font-size:12px;padding:4px 9px;border:1px solid #d0cec8;border-radius:999px;background:#fff;cursor:pointer;';
+        if (key === 'rest') {
+          btn.style.background = '#2c2a27';
+          btn.style.color = '#fff';
+          btn.style.borderColor = '#2c2a27';
+        }
+        btn.onclick = () => {
+          activeAnim = key;
+          animClockStart = performance.now() * 0.001;
+          Object.values(boneMap).forEach((b) => {
+            if (b.userData.restQuat) b.quaternion.copy(b.userData.restQuat);
+          });
+          animBtns.querySelectorAll('button').forEach((other) => {
+            const on = other === btn;
+            other.style.background = on ? '#2c2a27' : '#fff';
+            other.style.color = on ? '#fff' : '#222';
+            other.style.borderColor = on ? '#2c2a27' : '#d0cec8';
+          });
+        };
+        animBtns.appendChild(btn);
+      });
+      window.__boneMap = boneMap;
+      window.__allMorphMeshes = allMorphMeshes;
+      morphPanel.hidden = false;
+    }
+
+    statsEl.textContent = `网格数: ${meshCount}${boneCount ? ` | 骨骼数: ${boneCount}` : ''} | 尺寸: ${size.x.toFixed(2)}m × ${size.y.toFixed(2)}m × ${size.z.toFixed(2)}m`;
     loadingEl.hidden = true;
   },
   (evt) => {
@@ -249,8 +462,164 @@ loader.load(
   }
 );
 
+let activeAnim = 'rest';
+let animClockStart = performance.now() * 0.001;
+const _tmpAxis = new THREE.Vector3();
+const _tmpWorldQ = new THREE.Quaternion();
+const _tmpParentWorldQ = new THREE.Quaternion();
+const _tmpLocalQ = new THREE.Quaternion();
+function poseBoneWorld(name, ax, ay, az, angleRad) {
+  const b = window.__boneMap && window.__boneMap[name];
+  if (!b || !b.userData.restQuat) return;
+  _tmpAxis.set(ax, ay, az).normalize();
+  _tmpWorldQ.setFromAxisAngle(_tmpAxis, angleRad);
+  if (b.parent && b.parent.isBone && b.parent.userData.restWorldQuat) {
+    _tmpParentWorldQ.copy(b.parent.userData.restWorldQuat);
+  } else if (b.parent) {
+    b.parent.getWorldQuaternion(_tmpParentWorldQ);
+  } else {
+    _tmpParentWorldQ.identity();
+  }
+  _tmpLocalQ.copy(_tmpParentWorldQ).invert().multiply(_tmpWorldQ).multiply(_tmpParentWorldQ);
+  b.quaternion.copy(_tmpLocalQ).multiply(b.userData.restQuat);
+}
+function poseBoneWorld2(name, ax1, ay1, az1, a1, ax2, ay2, az2, a2) {
+  const b = window.__boneMap && window.__boneMap[name];
+  if (!b || !b.userData.restQuat) return;
+  const q1 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(ax1, ay1, az1).normalize(), a1);
+  const q2 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(ax2, ay2, az2).normalize(), a2);
+  _tmpWorldQ.copy(q2).multiply(q1);
+  if (b.parent && b.parent.isBone && b.parent.userData.restWorldQuat) {
+    _tmpParentWorldQ.copy(b.parent.userData.restWorldQuat);
+  } else if (b.parent) {
+    b.parent.getWorldQuaternion(_tmpParentWorldQ);
+  } else {
+    _tmpParentWorldQ.identity();
+  }
+  _tmpLocalQ.copy(_tmpParentWorldQ).invert().multiply(_tmpWorldQ).multiply(_tmpParentWorldQ);
+  b.quaternion.copy(_tmpLocalQ).multiply(b.userData.restQuat);
+}
+
+const _tmpTargetDir = new THREE.Vector3();
+const _tmpCurWorldQ = new THREE.Quaternion();
+const _tmpCurDir = new THREE.Vector3();
+const _tmpRollQ = new THREE.Quaternion();
+function aimBoneWorld(name, tx, ty, tz, rollRad = 0) {
+  const b = window.__boneMap && window.__boneMap[name];
+  if (!b || !b.userData.restQuat || !b.userData.localDir) return;
+  b.quaternion.copy(b.userData.restQuat);
+  b.updateMatrixWorld(true);
+  b.getWorldQuaternion(_tmpCurWorldQ);
+  _tmpCurDir.copy(b.userData.localDir).applyQuaternion(_tmpCurWorldQ).normalize();
+  _tmpTargetDir.set(tx, ty, tz).normalize();
+  _tmpWorldQ.setFromUnitVectors(_tmpCurDir, _tmpTargetDir);
+  if (rollRad !== 0) {
+    _tmpRollQ.setFromAxisAngle(_tmpTargetDir, rollRad);
+    _tmpWorldQ.premultiply(_tmpRollQ);
+  }
+  if (b.parent) {
+    b.parent.getWorldQuaternion(_tmpParentWorldQ);
+  } else {
+    _tmpParentWorldQ.identity();
+  }
+  _tmpLocalQ.copy(_tmpParentWorldQ).invert().multiply(_tmpWorldQ).multiply(_tmpParentWorldQ);
+  b.quaternion.copy(_tmpLocalQ).multiply(b.userData.restQuat);
+  b.updateMatrixWorld(true);
+}
+
+const _tmpEulerLocal = new THREE.Euler();
+const _tmpQuatLocal = new THREE.Quaternion();
+function bendHinge(name, angleRad) {
+  const b = window.__boneMap && window.__boneMap[name];
+  if (!b || !b.userData.restQuat || !b.userData.hingeAxisLocal) return;
+  _tmpQuatLocal.setFromAxisAngle(b.userData.hingeAxisLocal, angleRad);
+  b.quaternion.copy(b.userData.restQuat).multiply(_tmpQuatLocal);
+  b.updateMatrixWorld(true);
+}
+
+function curlFinger(prefix, side, amount) {
+  const segs = ['01', '02', '03'];
+  const weights = prefix === 'thumb' ? [0.35, 0.45, 0.35] : [0.55, 0.75, 0.55];
+  segs.forEach((seg, idx) => {
+    const b = window.__boneMap && window.__boneMap[`${prefix}_${seg}_${side}`];
+    if (!b || !b.userData.restQuat || !b.userData.flexAxisLocal) return;
+    _tmpQuatLocal.setFromAxisAngle(b.userData.flexAxisLocal, amount * weights[idx]);
+    b.quaternion.copy(b.userData.restQuat).multiply(_tmpQuatLocal);
+  });
+}
+
+const _mixClock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
+  const dt = _mixClock.getDelta();
+  if (window.__mixer) {
+    window.__mixer.update(dt);
+  } else {
+  if (window.__allMorphMeshes && window.__boneMap) {
+    const getElbowWeight = (side) => {
+      const b = window.__boneMap[`lowerarm_${side}`];
+      if (!b || !b.userData.restQuat) return 0;
+      const angle = b.quaternion.angleTo(b.userData.restQuat);
+      return THREE.MathUtils.clamp((angle - 0.15) / 1.35, 0, 1);
+    };
+    const wR = getElbowWeight('r');
+    const wL = getElbowWeight('l');
+    window.__allMorphMeshes.forEach((m) => {
+      const d = m.morphTargetDictionary;
+      if (!d) return;
+      if (d['ElbowFix_R'] !== undefined) m.morphTargetInfluences[d['ElbowFix_R']] = wR;
+      if (d['ElbowFix_L'] !== undefined) m.morphTargetInfluences[d['ElbowFix_L']] = wL;
+      if (d['ElbowVolumeFix'] !== undefined) m.morphTargetInfluences[d['ElbowVolumeFix']] = wR;
+    });
+  }
+  if (window.__boneMap && activeAnim !== 'rest') {
+    const t = performance.now() * 0.001 - animClockStart;
+    if (activeAnim === 'idle') {
+      const s = Math.sin(t * 2.0);
+      poseBoneWorld('spine_02', 1, 0, 0, 0.025 * s);
+      poseBoneWorld('head', 0, 1, 0, 0.03 * Math.sin(t * 0.7));
+      poseBoneWorld('upperarm_l', 0, 0, 1, 0.02 * s);
+      poseBoneWorld('upperarm_r', 0, 0, 1, -0.02 * s);
+    } else if (activeAnim === 'nod') {
+      const s = Math.max(0, Math.sin(t * 2.6));
+      poseBoneWorld('neck_01', 1, 0, 0, 0.14 * s);
+      poseBoneWorld('head', 1, 0, 0, 0.22 * s);
+    } else if (activeAnim === 'wave') {
+      const s = Math.sin(t * 4.2);
+      poseBoneWorld('clavicle_r', 0, 0, 1, -0.10);
+      if (window.__boneMap.clavicle_r) window.__boneMap.clavicle_r.updateMatrixWorld(true);
+      aimBoneWorld('upperarm_r', -0.45, -0.52, 0.72, -0.35);
+      bendHinge('lowerarm_r', 1.45);
+      poseBoneWorld('hand_r', 0, 0, 1, 0.25 * s);
+      const fc = 0.12 + 0.10 * Math.sin(t * 4.2);
+      ['index', 'middle', 'ring', 'pinky', 'thumb'].forEach((f) => curlFinger(f, 'r', fc));
+      poseBoneWorld('head', 0, 1, 0, -0.06);
+    } else if (activeAnim === 'fingers') {
+      aimBoneWorld('upperarm_r', -0.18, -0.82, 0.54, 0);
+      bendHinge('lowerarm_r', 1.25);
+      aimBoneWorld('upperarm_l', 0.18, -0.82, 0.54, 0);
+      bendHinge('lowerarm_l', 1.25);
+      ['index', 'middle', 'ring', 'pinky', 'thumb'].forEach((f, i) => {
+        const c = 0.5 - 0.5 * Math.cos(t * 2.8 - i * 0.25);
+        curlFinger(f, 'r', c);
+        curlFinger(f, 'l', c);
+      });
+    } else if (activeAnim === 'walk') {
+      const s = Math.sin(t * 4.2);
+      poseBoneWorld('thigh_l', 1, 0, 0, -0.18 * s);
+      poseBoneWorld('calf_l', 1, 0, 0, Math.max(0, 0.28 * s));
+      poseBoneWorld('thigh_r', 1, 0, 0, 0.18 * s);
+      poseBoneWorld('calf_r', 1, 0, 0, Math.max(0, -0.28 * s));
+      poseBoneWorld('upperarm_l', 1, 0, 0, 0.18 * s);
+      poseBoneWorld('upperarm_r', 1, 0, 0, -0.18 * s);
+      poseBoneWorld('spine_01', 0, 1, 0, 0.04 * s);
+      poseBoneWorld('skirt_front', 1, 0, 0, 0.08 * Math.abs(s));
+      poseBoneWorld('skirt_back', 1, 0, 0, -0.07 * Math.abs(s));
+      poseBoneWorld('skirt_l', 0, 0, 1, 0.04 * s);
+      poseBoneWorld('skirt_r', 0, 0, 1, 0.04 * s);
+    }
+  }
+  }
   if (orbit.auto && !dragMode) {
     orbit.theta += 0.004;
     updateCamera();

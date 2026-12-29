@@ -1,4 +1,0 @@
-interface:
-  display_name: "三维建模与资产复用"
-  short_description: "用 Flow 与 Blender 批量建模，按资产保存三视图、生成提示词和可编辑模型"
-  default_prompt: "请用 $ai-3d-production 制作三维场景，检查已有资产，逐件建模并归档。"

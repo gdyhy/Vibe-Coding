@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "count": 3,
+  "items": [
+    {
+      "id": "3d_three_tier_strategy",
+      "domain": "3d",
+      "tags": [
+        "3D",
+        "建模",
+        "开源",
+        "建筑",
+        "人物",
+        "自然"
+      ],
+      "goal": "一句话完成高质量3D场景或资产",
+      "steps": "1.archive.py search查E:\\develop\\资产; 2.无则去GitHub/PolyHaven/Sketchfab/Mixamo下开源资产转GLB+register入库; 3.仅规整建筑调codex exec写bpy并pack+publish",
+      "updated": "2026-12-21",
+      "hits": 5,
+      "last_used": "2026-12-21"
+    },
+    {
+      "id": "blender5_gn_scatter_and_agx_mist",
+      "domain": "render",
+      "tags": [
+        "blender5",
+        "geometry_nodes",
+        "optix",
+        "agx",
+        "mist"
+      ],
+      "goal": "Blender 5.3.1高效散布与写实水墨混合渲染",
+      "steps": "GN Poisson Disk最小间距散布+Realize Instances导出；OPTIX+AgX Medium High Contrast+MULTIPLE_SCATTERING(0.065)+Mist Pass",
+      "source": "web+local_verified",
+      "confidence": "high",
+      "hits": 0,
+      "updated": "2026-12-21"
+    },
+    {
+      "id": "threejs_ink_foliage_alpha_coverage",
+      "domain": "render",
+      "tags": [
+        "threejs",
+        "foliage",
+        "alphaToCoverage",
+        "meshopt",
+        "webp"
+      ],
+      "goal": "WebGL树叶抗锯齿与GLB极速压缩",
+      "steps": "npx @gltf-transform/cli optimize --texture-compress webp --compress meshopt(实测减重89.4%)；Three.js开启MSAA+alphaToCoverage=true",
+      "source": "web+local_verified",
+      "confidence": "high",
+      "hits": 1,
+      "updated": "2026-12-21",
+      "last_used": "2026-12-26"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "glb": "E:\\代码\\Vibe Coding Test\\experiments\\blender_3view_lab\\out_yak\\yak_raw.glb",
+  "verdict": "WARN",
+  "bounds_min": [
+    -0.1647,
+    -0.5758,
+    0.0
+  ],
+  "bounds_max": [
+    0.1928,
+    0.5314,
+    0.6222
+  ],
+  "dims": [
+    0.3576,
+    1.1071,
+    0.6222
+  ],
+  "armatures": [],
+  "meshes": [
+    {
+      "name": "Mesh_0",
+      "vertices": 1036666,
+      "triangles": 1999828,
+      "uv_layers": 1,
+      "materials": 1,
+      "open_or_uv_split_edges": 72296,
+      "min_y": -0.576,
+      "max_y": 0.531,
+      "front_max_y_avg_z": 0.305,
+      "rear_min_y_avg_z": 0.357
+    }
+  ],
+  "skinning": [],
+  "warnings": [
+    "Mesh_0: 72296 open/UV-split edges (do NOT run blind remove_small_islands)"
+  ],
+  "errors": [],
+  "renders": {
+    "device": "GPU:OPTIX",
+    "views": {
+      "front": "E:\\代码\\Vibe Coding Test\\experiments\\blender_3view_lab\\out_yak\\raw_audit\\front.png",
+      "back": "E:\\代码\\Vibe Coding Test\\experiments\\blender_3view_lab\\out_yak\\raw_audit\\back.png",
+      "right": "E:\\代码\\Vibe Coding Test\\experiments\\blender_3view_lab\\out_yak\\raw_audit\\right.png",
+      "iso": "E:\\代码\\Vibe Coding Test\\experiments\\blender_3view_lab\\out_yak\\raw_audit\\iso.png"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "judge": "codex",
+    "ok": true,
+    "score": 4.0,
+    "output": "- **−1.0 | Orientation:** FRONT shows the hindquarters, while BACK shows the face. The model or camera orientation is reversed.\n- **−1.0 | Body proportions:** Torso is excessively elongated, barrel-shaped and horizontally stretched compared with the compact, upright reference.\n- **−0.5 | Shoulder hump:** Insufficiently pronounced withers and overly level back silhouette.\n- **−0.5 | Head and muzzle:** Head appears undersized, muzzle too short and broad, and facial contours insufficiently elongated.\n- **−0.5 | Horns and ears:** Horns are noticeably shorter with less dramatic upward curvature. Ears lack the reference’s lateral prominence.\n- **−1.0 | Fur geometry:** Large, repetitive, deeply carved grooves across the ribs, shoulders and haunches resemble sculpted ridges. Missing fine, irregular, flowing hair.\n- **−0.5 | Coat silhouette:** Belly fringe, chest mane and leg feathering are too short and uneven. The reference has substantially longer cascading hair.\n- **−0.5 | Legs and hooves:** Legs appear disproportionately short and thick, with bulky joints and insufficiently defined cloven hooves. ISO shows awkwardly overlapping limb silhouettes.\n- **−0.5 | Material:** Excessively uniform reddish-brown coloration, lacking the reference’s dark lower coat, subtle tonal variation and natural hair highlights.\n\nNo unequivocal severe clipping, floating geometry or missing limb is visible at this resolution.\n\nSCORE: 4.0/10\nISSUES: Reversed orientation, elongated torso, weak shoulder hump"
+  },
+  {
+    "judge": "claude",
+    "ok": false,
+    "score": null,
+    "output": "Command '['C:\\\\Users\\\\22534\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@anthropic-ai\\\\claude-code\\\\bin\\\\claude.exe', '-p', 'Read E:\\\\代码\\\\Vibe Coding Test\\\\experiments\\\\blender_3view_lab\\\\out_yak\\\\raw_audit\\\\judge_sheet.jpg and evaluate it.\\n\\nYou are a strict 3D character/asset art director. Inspect the attached stitched contact sheet: left-to-right panels are REF, FRONT, BACK, RIGHT, ISO. List every visible difference, defect, extra lump, missing part, clipping, or proportion mismatch, then score from 10.0 downward (-0.5 to -2.0 per defect; cap at 6.5 if severe clipping/floating/missing limb). End your reply with exact lines: SCORE: <number>/10 and ISSUES: <summary or None>.', '--allowedTools', 'Read', '--add-dir', 'E:\\\\代码\\\\Vibe Coding Test\\\\experiments\\\\blender_3view_lab\\\\out_yak\\\\raw_audit', '--permission-mode', 'dontAsk', '--max-turns', '6']' timed out after 75 seconds"
+  }
+]

@@ -22,7 +22,7 @@ def _prep_jpeg(path, max_w=1600):
         return path, False
 
 
-def _prep_stacked_comparison(ref_path, render_path, max_w=448):
+def _prep_stacked_comparison(ref_path, render_path, max_w=384):
     try:
         from PIL import Image
         r1 = Image.open(ref_path).convert("RGB")
@@ -33,7 +33,7 @@ def _prep_stacked_comparison(ref_path, render_path, max_w=448):
         canvas.paste(r1, (0, 0))
         canvas.paste(r2, (max_w + 8, 0))
         tmp = os.path.join(os.path.dirname(render_path), "_tmp_claude_stack.jpg")
-        canvas.save(tmp, "JPEG", quality=60)
+        canvas.save(tmp, "JPEG", quality=55)
         return tmp, True
     except Exception:
         return None, False
@@ -141,11 +141,32 @@ RUBRICS = {
         "Cap <= 6.5 if severe ballooning, severe pinching, or jagged torn seam. "
         "Output exact deductions per segment (0-35%, 35-70%, 70-100%, armpit seam) and end with SCORE: X.X/10."
     ),
+    "creature_rig": (
+        "You are a strict 3D quadruped creature rigging & animation QA judge. Compare the Reference animal ({ref}) "
+        "against the 2x2 Rigging & Animation QA Sheet ({render}: Eat front-3/4, Eat side, Walk frame 7, Walk frame 22).\n"
+        "Use a STRICT 10-POINT DEDUCTION RUBRIC (start from 10.0, list EVERY visible defect, then deduct):\n"
+        "- Leg-to-ankle-to-paw continuity across Walk & Eat (no ankle disconnect, pinching, or torso-pinned shin): -1.0 to -2.5\n"
+        "- Eat posture & hand anatomy (both front paws cupped inward with palms facing EACH OTHER and the MOUTH, NOT outward/forward; smooth elbow/wrist bend; no chin/snout clipping): -1.0 to -2.5 (cap <= 6.5 if palms face outward away from mouth)\n"
+        "- Paw grounding & tail continuity (stance paws grounded at Z=0, hind paws grounded in Eat, curved tail smooth without kinks): -0.5 to -1.5\n"
+        "- Facial/ear/whisker integrity (eyes, eyelids, nose, whiskers, ears intact without distortion): -0.5 to -1.5\n"
+        "- Cap total score at <= 6.5 for severe clipping, floating parts, detached ankles, or outward-facing palms in Eat (PASS threshold >= 8.5/10.0).\n"
+        "Output ONLY:\nDEDUCTIONS:\n- [View] defect (-X.X)\nSUGGESTIONS:\n- Concrete actionable fix\nSCORE: X.X/10.0"
+    ),
+    "yak_rig": (
+        "You are a strict 3D bovine/yak rigging & animation QA judge. Compare the Reference yak ({ref}) against the 2x2 QA Sheet ({render}):\n"
+        "Panel layout: Top-left = Rest 3/4 | Top-right = Walk mid-stride | Bottom-left = Graze (low head, open mouth showing teeth/tongue, 4 hooves grounded) | Bottom-right = KneelDrink (folded front carpal knees grounded on Z=0, hind hooves braced on Z=0, head lowered to drink, jaw parted).\n"
+        "Use a STRICT 10-POINT DEDUCTION RUBRIC (start from 10.0, list EVERY visible defect, then deduct):\n"
+        "- Yak anatomy & fur fidelity vs Reference (withers hump, horns, head/muzzle proportion, shaggy coat & dark charcoal-umber shading): -0.5 to -2.0\n"
+        "- Mouth opening & lip seal (clean rounded lips, NO red gum/cavity poking through outer lips/chin in Rest/Walk/Graze/KneelDrink, no jagged cheek flaps): -1.0 to -2.5 (cap <= 6.5 if severe red gum/cavity poke-through)\n"
+        "- Walk & Graze articulation (natural 4-beat walk stride without limb collapse, smooth 3-segment neck bend in Graze, 4 hooves grounded on Z=0): -0.5 to -2.0\n"
+        "- KneelDrink articulation (front carpal knees folded cleanly backward onto Z=0, chest supported, hind hooves braced on Z=0): -0.5 to -2.0\n"
+        "PASS threshold >= 8.5/10.0. Output ONLY:\nDEDUCTIONS:\n- [Panel] defect (-X.X)\nSUGGESTIONS:\n- Concrete actionable fix\nSCORE: X.X/10.0"
+    ),
 }
 
 
 def _extract_score(text):
-    m = re.search(r"SCORE:\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*10\b", text, re.IGNORECASE)
+    m = re.search(r"SCORE:\s*\**\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*10\b", text, re.IGNORECASE)
     if m:
         return float(m.group(1))
     m100 = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*/\s*100", text)
@@ -163,9 +184,9 @@ def run_codex(ref_path, render_path, rubric="arch"):
         "-i", render_path,
         "--sandbox", "read-only",
         "--skip-git-repo-check",
-        prompt,
+        "-",
     ]
-    res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     out = (res.stdout or "") + ("\n" + res.stderr if res.returncode != 0 and res.stderr else "")
     return "Codex", res.returncode, out.strip(), _extract_score(out)
 
@@ -194,7 +215,7 @@ def run_claude(stacked_path, rubric="arch"):
         "--max-turns", "3",
     ]
     try:
-        res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=90)
+        res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=120)
         out = (res.stdout or "") + ("\n" + res.stderr if res.returncode != 0 and res.stderr else "")
         return "Claude", res.returncode, out.strip(), _extract_score(out)
     except subprocess.TimeoutExpired:
@@ -207,7 +228,7 @@ def main():
     ap.add_argument("render_img")
     ap.add_argument("--glb", default="", help="Path to exported .glb; deleted automatically if score < threshold")
     ap.add_argument("--threshold", type=float, default=8.5, help="Passing score threshold (default 8.5)")
-    ap.add_argument("--rubric", choices=["arch", "organic", "human", "rig", "wave_arm"], default="arch", help="Scoring rubric")
+    ap.add_argument("--rubric", choices=["arch", "organic", "human", "rig", "wave_arm", "creature_rig", "yak_rig"], default="arch", help="Scoring rubric")
     ap.add_argument("--skip-codex", action="store_true", help="Skip external Codex judge")
     ap.add_argument("--skip-claude", action="store_true", help="Skip external Claude judge (paused)")
     args = ap.parse_args()

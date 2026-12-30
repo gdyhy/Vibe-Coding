@@ -51,3 +51,7 @@ scratch/
 experiments/blender_3view_lab/out_tpose_commoner/*
 !experiments/blender_3view_lab/out_tpose_commoner/song_tpose_mixamo.glb
 !experiments/blender_3view_lab/out_tpose_commoner/idle_check_t4.png
+
+# Godot 4.x local import cache & leftover part files
+.godot/
+*.part

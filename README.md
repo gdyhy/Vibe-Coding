@@ -68,6 +68,16 @@ flowchart LR
 
 ---
 
+## Playable Demos / 在线试玩与 Godot 4.8 工程
+
+| Project / 项目 | WebGL Online Play / 网页在线试玩 | Native Godot 4.8 Project / Godot 4.8 工程 |
+| :--- | :--- | :--- |
+| **清明上河图 · 汴京春晓** | [👉 Play Online (`index.html`)](https://gdyhy.github.io/Vibe-Coding/) | [`godot_qingming/`](./godot_qingming/) (Forward+ · 水面 Shader · 风场 · 4 NPC 对话) |
+| **Rolly Cheese · 滚奶酪老鼠跑图** | [👉 Play Online (`experiments/rolly_cheese/`)](https://gdyhy.github.io/Vibe-Coding/experiments/rolly_cheese/) | [`godot_rolly_cheese/`](./godot_rolly_cheese/) (Forward+ · 3 世界 · 5 轮子 · 蓄力跳物理) |
+| **Godot 4.8 昼夜光影与风场展厅** | — | [`godot_wind_showcase/`](./godot_wind_showcase/) (风吹树叶/衣物/毛发 + 昼夜灯笼) |
+
+---
+
 ## 3D Showcases / 效果展示（3 个开源模型）
 
 All 3 `.glb` models below are open-sourced under the MIT License—download directly or preview live in WebGL:

@@ -39,6 +39,8 @@
   <div class="model-switch">
     <a href="?model=house" data-model="house">北宋民居</a>
     <a href="?model=mouse" data-model="mouse">北宋老鼠</a>
+    <a href="?model=yak_hunyuan" data-model="yak_hunyuan">高原牦牛</a>
+    <a href="?model=tree_opensource" data-model="tree_opensource">开源阔叶树</a>
     <a href="?model=commoner_tpose" data-model="commoner_tpose">北宋平民女子</a>
   </div>
 </div>
@@ -192,7 +194,7 @@ window.addEventListener('resize', () => {
 
 const params = new URLSearchParams(window.location.search);
 const reqModel = params.get('model');
-const modelKey = reqModel === 'mouse' ? 'mouse' : (reqModel === 'commoner_tpose' ? 'commoner_tpose' : 'house');
+const modelKey = ['mouse', 'yak_hunyuan', 'tree_opensource', 'commoner_tpose'].includes(reqModel) ? reqModel : 'house';
 const MODELS = {
   house: {
     url: './out/song_house.glb',
@@ -200,9 +202,19 @@ const MODELS = {
     loadText: '正在加载北宋民居模型 (song_house.glb)...',
   },
   mouse: {
-    url: './out_mouse/mouse.glb?v=r23',
-    title: '北宋民居风格老鼠 · R23（耳廓与全面精修）',
-    loadText: '正在加载北宋老鼠模型 (mouse.glb)...',
+    url: './out_mouse/mouse_rigged.glb?v=rig4',
+    title: '北宋民居风格老鼠 · 31 骨四足连通与捧食啃咬（Idle / Walk / Alert / Eat）',
+    loadText: '正在加载绑定后的北宋老鼠模型 (mouse_rigged.glb)...',
+  },
+  yak_hunyuan: {
+    url: './out_yak/yak_hunyuan_rigged.glb?v=rig2',
+    title: '高原牦牛 · 混元3D高模 + 口腔内构 + 44骨跪饮/吃草',
+    loadText: '正在加载高原牦牛模型 (yak_hunyuan_rigged.glb)...',
+  },
+  tree_opensource: {
+    url: './out_tree/tree_opensource.glb?v=wind1',
+    title: '开源阔叶树 (PolyHaven) · 实时风吹树叶测试',
+    loadText: '正在加载开源阔叶树模型 (tree_opensource.glb)...',
   },
   commoner_tpose: {
     url: './out_tpose_commoner/song_tpose_mixamo.glb?v=t4',
@@ -245,7 +257,7 @@ loader.load(
 
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const isCharacter = modelKey === 'commoner_tpose';
-    baseRadius = isCharacter ? Math.max(sphere.radius * 2.5, 2.2) : Math.max(sphere.radius * 2.4, 4);
+    baseRadius = (isCharacter || modelKey === 'mouse' || modelKey.startsWith('yak') || modelKey.startsWith('tree_')) ? Math.max(sphere.radius * 2.5, 2.2) : Math.max(sphere.radius * 2.4, 4);
     baseTargetY = size.y * (isCharacter ? 0.54 : 0.45);
     orbit.radius = baseRadius;
     orbit.target.set(0, baseTargetY, 0);
@@ -294,6 +306,150 @@ loader.load(
     });
     const boneCount = Object.keys(boneMap).length;
     const morphPanel = document.getElementById('morph-panel');
+    if (modelKey.startsWith('tree_')) {
+      const H = Math.max(size.y, 0.1);
+      const maxR = Math.max(size.x, size.z, 0.1) * 0.5;
+      const windUniforms = {
+        uWindTime: { value: 0 },
+        uWindStrength: { value: 0.75 },
+        uWindSpeed: { value: 1.3 },
+        uWindDir: { value: new THREE.Vector2(Math.cos(35 * Math.PI / 180), Math.sin(35 * Math.PI / 180)) },
+        uWindGust: { value: 1.0 },
+      };
+      window.__windUniforms = windUniforms;
+      root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const pos = obj.geometry.attributes.position;
+        if (!pos) return;
+        const windAttr = new Float32Array(pos.count * 3);
+        const matName = (obj.material && obj.material.name ? obj.material.name : obj.name).toLowerCase();
+        const isLeafMat = /leaf|leaves|foliage/.test(matName);
+        const isBranchMat = /branch/.test(matName);
+        const isTrunkMat = /island_tree_01$/.test(matName) || /trunk/.test(matName);
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vy = pos.getY(i);
+          const vz = pos.getZ(i);
+          const worldY = vy - box.min.y;
+          const hNorm = THREE.MathUtils.clamp(worldY / H, 0, 1);
+          const trunkSway = Math.pow(hNorm, 1.75);
+          let leafFlutter = 0;
+          if (isLeafMat) {
+            leafFlutter = 1.0;
+          } else if (isBranchMat) {
+            leafFlutter = 0.35;
+          } else if (!isTrunkMat) {
+            const radial = Math.hypot(vx - center.x, vz - center.z) / maxR;
+            const hMask = THREE.MathUtils.smoothstep(hNorm, 0.32, 0.55);
+            const rMask = THREE.MathUtils.smoothstep(radial, 0.15, 0.55);
+            leafFlutter = hMask * rMask;
+          }
+          const phase = (vx * 12.9898 + vy * 78.233 + vz * 37.719) % 6.283185;
+          windAttr[i * 3] = trunkSway;
+          windAttr[i * 3 + 1] = leafFlutter;
+          windAttr[i * 3 + 2] = phase;
+        }
+        obj.geometry.setAttribute('aWind', new THREE.BufferAttribute(windAttr, 3));
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => {
+          if (!m) return;
+          if (/leaf|leaves|foliage/.test((m.name || '').toLowerCase())) {
+            m.alphaTest = 0.35;
+            m.side = THREE.DoubleSide;
+          }
+          m.customProgramCacheKey = () => 'wind-tree-v1';
+          m.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, windUniforms);
+            shader.vertexShader = shader.vertexShader
+              .replace(
+                '#include <common>',
+                `#include <common>
+                attribute vec3 aWind;
+                uniform float uWindTime;
+                uniform float uWindStrength;
+                uniform float uWindSpeed;
+                uniform vec2 uWindDir;
+                uniform float uWindGust;`
+              )
+              .replace(
+                '#include <begin_vertex>',
+                `#include <begin_vertex>
+                float wTrunk = aWind.x;
+                float wLeaf = aWind.y;
+                float wPhase = aWind.z;
+                float tBase = uWindTime * uWindSpeed;
+                float sway = sin(tBase * 1.1 + wPhase * 0.25) * 0.5 + 0.5;
+                float gust = mix(1.0, 0.65 + 0.55 * sin(dot(transformed.xz, uWindDir) * 0.65 - tBase * 1.4), uWindGust);
+                vec2 mainOffset = uWindDir * (uWindStrength * 0.28 * wTrunk * (0.4 + 0.6 * sway) * gust);
+                transformed.x += mainOffset.x;
+                transformed.z += mainOffset.y;
+                float flutter = sin(tBase * 5.2 + wPhase + transformed.x * 3.1 + transformed.z * 2.7);
+                transformed += objectNormal * (flutter * uWindStrength * 0.055 * wLeaf * gust);`
+              );
+          };
+          m.needsUpdate = true;
+        });
+      });
+
+      const windSection = document.createElement('div');
+      windSection.style.cssText = 'margin-top:8px;';
+      windSection.innerHTML = `
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;">风场控制 (Wind)</div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <button data-preset="calm" style="font-size:12px;padding:4px 8px;border:1px solid #d0cec8;border-radius:999px;background:#fff;cursor:pointer;">无风</button>
+          <button data-preset="breeze" style="font-size:12px;padding:4px 8px;border:1px solid #2c2a27;border-radius:999px;background:#2c2a27;color:#fff;cursor:pointer;">微风</button>
+          <button data-preset="gale" style="font-size:12px;padding:4px 8px;border:1px solid #d0cec8;border-radius:999px;background:#fff;cursor:pointer;">大风</button>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:2px;font-size:12px;margin-bottom:6px;">
+          <span style="display:flex;justify-content:space-between;"><span>风力强度</span><output id="wind-str-out">0.75</output></span>
+          <input id="wind-str" type="range" min="0" max="2" step="0.05" value="0.75" style="width:100%;">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:2px;font-size:12px;margin-bottom:6px;">
+          <span style="display:flex;justify-content:space-between;"><span>风速频率</span><output id="wind-spd-out">1.30</output></span>
+          <input id="wind-spd" type="range" min="0.5" max="3" step="0.1" value="1.3" style="width:100%;">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:2px;font-size:12px;margin-bottom:6px;">
+          <span style="display:flex;justify-content:space-between;"><span>风向角度</span><output id="wind-dir-out">35°</output></span>
+          <input id="wind-dir" type="range" min="0" max="360" step="5" value="35" style="width:100%;">
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+          <input id="wind-gust" type="checkbox" checked> 阵风波浪 (Gust)
+        </label>
+      `;
+      morphPanel.innerHTML = '';
+      morphPanel.appendChild(windSection);
+      morphPanel.hidden = false;
+      const strEl = windSection.querySelector('#wind-str');
+      const spdEl = windSection.querySelector('#wind-spd');
+      const dirEl = windSection.querySelector('#wind-dir');
+      const gustEl = windSection.querySelector('#wind-gust');
+      const syncWind = () => {
+        windUniforms.uWindStrength.value = Number(strEl.value);
+        windUniforms.uWindSpeed.value = Number(spdEl.value);
+        const rad = Number(dirEl.value) * Math.PI / 180;
+        windUniforms.uWindDir.value.set(Math.cos(rad), Math.sin(rad));
+        windUniforms.uWindGust.value = gustEl.checked ? 1.0 : 0.0;
+        windSection.querySelector('#wind-str-out').textContent = Number(strEl.value).toFixed(2);
+        windSection.querySelector('#wind-spd-out').textContent = Number(spdEl.value).toFixed(2);
+        windSection.querySelector('#wind-dir-out').textContent = `${dirEl.value}°`;
+      };
+      [strEl, spdEl, dirEl, gustEl].forEach((el) => el.addEventListener('input', syncWind));
+      windSection.querySelectorAll('button[data-preset]').forEach((btn) => {
+        btn.onclick = () => {
+          const p = btn.dataset.preset;
+          if (p === 'calm') { strEl.value = '0'; spdEl.value = '0.8'; }
+          else if (p === 'breeze') { strEl.value = '0.75'; spdEl.value = '1.3'; }
+          else if (p === 'gale') { strEl.value = '1.65'; spdEl.value = '2.4'; }
+          syncWind();
+          windSection.querySelectorAll('button[data-preset]').forEach((b) => {
+            const on = b === btn;
+            b.style.background = on ? '#2c2a27' : '#fff';
+            b.style.color = on ? '#fff' : '#222';
+            b.style.borderColor = on ? '#2c2a27' : '#d0cec8';
+          });
+        };
+      });
+    }
     const morphSliders = document.getElementById('morph-sliders');
     if (morphNames.size > 0) {
       const labels = { Blink: '眨眼 (Blink)', Smile: '微笑 (Smile)', MouthOpen: '张口 (MouthOpen)', Frown: '皱眉 (Frown)', BrowUp: '挑眉 (BrowUp)' };
@@ -330,14 +486,20 @@ loader.load(
     }
 
     if (gltf.animations && gltf.animations.length > 0) {
+      gltf.animations.forEach((c) => c.optimize());
       const mixer = new THREE.AnimationMixer(root);
       const animSection = document.createElement('div');
       animSection.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #e2e0da;';
-      animSection.innerHTML = `<div style="font-size:13px;font-weight:600;margin-bottom:6px;">Mixamo 真实动捕 (${boneCount} 骨)</div><div id="anim-btns" style="display:flex;flex-wrap:wrap;gap:6px;"></div>`;
+      const animTitle = isCharacter ? `Mixamo 真实动捕 (${boneCount} 骨)` : `四足骨骼动画 (${boneCount} 骨)`;
+      animSection.innerHTML = `<div style="font-size:13px;font-weight:600;margin-bottom:6px;">${animTitle}</div><div id="anim-btns" style="display:flex;flex-wrap:wrap;gap:6px;"></div>`;
       morphPanel.appendChild(animSection);
       const animBtns = animSection.querySelector('#anim-btns');
-      const clipLabels = { Waving: '挥手 (Waving)', Idle: '呼吸待机 (Idle)', Walking: '步行 (Walking)' };
-      const clipSpeeds = { Waving: 0.90, Walking: 0.90, Idle: 0.90 };
+      const clipLabels = isCharacter
+        ? { Waving: '挥手 (Waving)', Idle: '呼吸待机 (Idle)', Walking: '步行 (Walking)' }
+        : (modelKey.startsWith('yak')
+          ? { Idle: '待机反刍 (Idle)', Walk: '稳步前行 (Walk)', Graze: '低头张口吃草 (Graze)', KneelDrink: '跪下低头喝水 (KneelDrink)' }
+          : { Idle: '嗅探待机 (Idle)', Walk: '四足小跑 (Walk)', Alert: '警觉张望 (Alert)', Eat: '捧食啃咬 (Eat)' });
+      const clipSpeeds = { Waving: 0.90, Walking: 0.90, Idle: 0.90, Walk: 1.0, Alert: 1.0, Eat: 1.0, Graze: 1.0, KneelDrink: 1.0 };
       const speedRow = document.createElement('label');
       speedRow.style.cssText = 'display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:12px;';
       speedRow.innerHTML = `<span style="display:flex;justify-content:space-between;"><span>播放速度</span><output id="speed-out">0.45x</output></span><input id="speed-slider" type="range" min="0.2" max="1.5" step="0.05" value="0.45" style="width:100%;">`;
@@ -351,9 +513,9 @@ loader.load(
       };
       let currentAction = null;
       const playClip = (clipName, activeBtn) => {
-        if (currentAction) currentAction.stop();
         if (clipName === '__rest') {
-          const idleClip = gltf.animations.find((c) => c.name === 'Idle');
+          if (currentAction) currentAction.stop();
+          const idleClip = THREE.AnimationClip.findByName(gltf.animations, 'Idle');
           if (idleClip) {
             currentAction = mixer.clipAction(idleClip);
             currentAction.reset().play();
@@ -366,14 +528,18 @@ loader.load(
             currentAction = null;
           }
         } else {
-          const clip = gltf.animations.find((c) => c.name === clipName) || gltf.animations[0];
+          const clip = THREE.AnimationClip.findByName(gltf.animations, clipName) || gltf.animations[0];
           if (clip) {
             const spd = clipSpeeds[clip.name] ?? 0.65;
             mixer.timeScale = spd;
             speedSlider.value = String(spd);
             speedOut.textContent = `${spd.toFixed(2)}x`;
-            currentAction = mixer.clipAction(clip);
-            currentAction.reset().play();
+            const nextAction = mixer.clipAction(clip);
+            nextAction.reset().play();
+            if (currentAction && currentAction !== nextAction) {
+              currentAction.crossFadeTo(nextAction, 0.35, true);
+            }
+            currentAction = nextAction;
           }
         }
         animBtns.querySelectorAll('button').forEach((other) => {
@@ -553,6 +719,9 @@ const _mixClock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = _mixClock.getDelta();
+  if (window.__windUniforms) {
+    window.__windUniforms.uWindTime.value += dt;
+  }
   if (window.__mixer) {
     window.__mixer.update(dt);
   } else {

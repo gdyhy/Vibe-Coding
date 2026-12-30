@@ -1,0 +1,204 @@
+{
+  "exported_body_vertices": 62568,
+  "bone_count": 44,
+  "animations": {
+    "Graze": 120,
+    "Idle": 120,
+    "KneelDrink": 150,
+    "Walk": 36
+  },
+  "max_influences": 4,
+  "body_vertices": 52252,
+  "raw_scores": [
+    7.2
+  ],
+  "raw_gate_waived": true,
+  "raw_gate_passed": false,
+  "extra_weights": false,
+  "poses": {
+    "Rest": {
+      "FrontHoof_L": -6.077427450179584e-10,
+      "FrontCannon_L_carpus": 0.3002987205982208,
+      "HindHoof_L": 2.938728549395364e-08,
+      "FrontHoof_R": -2.7150135473164028e-09,
+      "FrontCannon_R_carpus": 0.30082833766937256,
+      "HindHoof_R": 1.0380909465368404e-08,
+      "jaw_rad": 0.0,
+      "incisor_min_z": 0.7252365946769714,
+      "mesh_min_z": -2.7150135473164028e-09
+    },
+    "Walk": {
+      "FrontHoof_L": -1.0128132998943329e-08,
+      "FrontCannon_L_carpus": 0.2761410176753998,
+      "HindHoof_L": -1.9339495338499546e-08,
+      "FrontHoof_R": -1.8451828509569168e-08,
+      "FrontCannon_R_carpus": 0.2819916605949402,
+      "HindHoof_R": 0.03193345293402672,
+      "jaw_rad": 0.0,
+      "incisor_min_z": 0.6887539625167847,
+      "mesh_min_z": -1.9339495338499546e-08,
+      "fore_projected_gap_m": 0.24543114212347178,
+      "hind_projected_gap_m": 0.195460489477144
+    },
+    "Graze": {
+      "FrontHoof_L": -5.299241601086635e-10,
+      "FrontCannon_L_carpus": 0.3002987802028656,
+      "HindHoof_L": 2.7334580821047894e-08,
+      "FrontHoof_R": -7.694864301299731e-09,
+      "FrontCannon_R_carpus": 0.30082839727401733,
+      "HindHoof_R": -5.54122969731452e-08,
+      "jaw_rad": 0.38397136330604553,
+      "incisor_min_z": 0.1156773567199707,
+      "mesh_min_z": -5.54122969731452e-08,
+      "neck_root_offset_m": 0.00019284751677333512,
+      "pitch_rad": [
+        0.1349998414516449,
+        0.1349998414516449,
+        0.1349998414516449,
+        0.1349998414516449
+      ],
+      "lip_setback_m": 0.07071105123031884
+    },
+    "KneelDrink": {
+      "FrontHoof_L": 1.7695128917694092e-08,
+      "FrontCannon_L_carpus": 0.0006955564022064209,
+      "HindHoof_L": 3.2639892566521667e-08,
+      "FrontHoof_R": 0.0005127359181642532,
+      "FrontCannon_R_carpus": 0.0014886260032653809,
+      "HindHoof_R": -5.888297138767484e-08,
+      "jaw_rad": 0.31415897607803345,
+      "incisor_min_z": 0.056144654750823975,
+      "mesh_min_z": -5.888297138767484e-08,
+      "neck_root_offset_m": 0.020096907010876353,
+      "pitch_rad": [
+        0.06500114500522614,
+        0.06499380618333817,
+        0.06499380618333817,
+        0.009959032759070396
+      ],
+      "lip_setback_m": 0.06008985487278551
+    }
+  },
+  "poke_through": {
+    "Rest": {
+      "frames": 1,
+      "peak_by_mesh": {
+        "Yak_DentalPad": 0,
+        "Yak_LowerGum": 0,
+        "Yak_LowerIncisors": 0,
+        "Yak_UpperMolars": 0,
+        "Yak_LowerMolars": 0,
+        "Yak_Tongue": 0,
+        "Yak_OralCavity": 0
+      },
+      "worst_frame": 0,
+      "max_outside": 0,
+      "jaw_deg": [
+        0.0,
+        0.0
+      ],
+      "peaks": []
+    },
+    "Idle": {
+      "frames": 121,
+      "peak_by_mesh": {
+        "Yak_DentalPad": 0,
+        "Yak_LowerGum": 0,
+        "Yak_LowerIncisors": 0,
+        "Yak_UpperMolars": 0,
+        "Yak_LowerMolars": 0,
+        "Yak_Tongue": 0,
+        "Yak_OralCavity": 0
+      },
+      "worst_frame": 0,
+      "max_outside": 0,
+      "jaw_deg": [
+        0.0,
+        0.8
+      ],
+      "peaks": []
+    },
+    "Walk": {
+      "frames": 37,
+      "peak_by_mesh": {
+        "Yak_DentalPad": 0,
+        "Yak_LowerGum": 0,
+        "Yak_LowerIncisors": 0,
+        "Yak_UpperMolars": 0,
+        "Yak_LowerMolars": 0,
+        "Yak_Tongue": 0,
+        "Yak_OralCavity": 0
+      },
+      "worst_frame": 0,
+      "max_outside": 0,
+      "jaw_deg": [
+        0.0,
+        0.0
+      ],
+      "peaks": []
+    },
+    "Graze": {
+      "frames": 121,
+      "peak_by_mesh": {
+        "Yak_DentalPad": 0,
+        "Yak_LowerGum": 0,
+        "Yak_LowerIncisors": 0,
+        "Yak_UpperMolars": 0,
+        "Yak_LowerMolars": 0,
+        "Yak_Tongue": 0,
+        "Yak_OralCavity": 0
+      },
+      "worst_frame": 0,
+      "max_outside": 0,
+      "jaw_deg": [
+        0.0,
+        22.0
+      ],
+      "peaks": [
+        32,
+        60,
+        88
+      ]
+    },
+    "KneelDrink": {
+      "frames": 151,
+      "peak_by_mesh": {
+        "Yak_DentalPad": 0,
+        "Yak_LowerGum": 0,
+        "Yak_LowerIncisors": 0,
+        "Yak_UpperMolars": 0,
+        "Yak_LowerMolars": 0,
+        "Yak_Tongue": 0,
+        "Yak_OralCavity": 0
+      },
+      "worst_frame": 0,
+      "max_outside": 0,
+      "jaw_deg": [
+        0.0,
+        18.0
+      ],
+      "peaks": [
+        45,
+        75,
+        105
+      ]
+    }
+  },
+  "jaw_open_rad": 0.38397136330604553,
+  "checks": {
+    "stride": true,
+    "tuck": true,
+    "folded_hooves": true,
+    "zero_poke_through": true,
+    "closed": true,
+    "bites": true,
+    "drink": true,
+    "skeleton": true,
+    "clips": true,
+    "weights": true,
+    "jaw": true,
+    "rest": true,
+    "kneel": true,
+    "graze": true
+  }
+}

@@ -72,10 +72,10 @@ flowchart LR
 
 All 3 `.glb` models below are open-sourced under the MIT License—download directly or preview live in WebGL:
 
-| Northern Song House R21 (`8.60 / 10.0`) | Song-Style Mouse R23 (IoU `94.7%`) | Song Commoner · Mixamo M20 (64 Bones) |
+| Northern Song House R21 (`8.60 / 10.0`) | Song-Style Mouse R23 (IoU `94.7%`) | Song Commoner · 90° T-Pose T4 (65 Bones, 4K PBR) |
 | :---: | :---: | :---: |
-| ![Song House R21](experiments/blender_3view_lab/out/song_house_r21.png) | ![Mouse R23](experiments/blender_3view_lab/out_mouse/mouse_r23.png) | ![Song Commoner M20](experiments/blender_3view_lab/out_commoner_hunyuan/mixamo_audit_m20.png) |
-| [Download `song_house.glb` (26.6 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out/song_house.glb) · [Live Demo](https://gdyhy.github.io/Vibe-Coding/experiments/blender_3view_lab/viewer.html?model=house) | [Download `mouse.glb` (37.8 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out_mouse/mouse.glb) · [Live Demo](https://gdyhy.github.io/Vibe-Coding/experiments/blender_3view_lab/viewer.html?model=mouse) | [Download `song_commoner_mixamo.glb` (8.4 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out_commoner_hunyuan/song_commoner_mixamo.glb) · [Live Demo](https://gdyhy.github.io/Vibe-Coding/experiments/blender_3view_lab/viewer.html?model=commoner) |
+| ![Song House R21](experiments/blender_3view_lab/out/song_house_r21.png) | ![Mouse R23](experiments/blender_3view_lab/out_mouse/mouse_r23.png) | ![Song Commoner T4](experiments/blender_3view_lab/out_tpose_commoner/idle_check_t4.png) |
+| [Download `song_house.glb` (26.6 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out/song_house.glb) · [Live Demo](https://gdyhy.github.io/Vibe-Coding/experiments/blender_3view_lab/viewer.html?model=house) | [Download `mouse.glb` (37.8 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out_mouse/mouse.glb) · [Live Demo](https://gdyhy.github.io/Vibe-Coding/experiments/blender_3view_lab/viewer.html?model=mouse) | [Download `song_tpose_mixamo.glb` (28.5 MB)](https://github.com/gdyhy/Vibe-Coding/raw/main/experiments/blender_3view_lab/out_tpose_commoner/song_tpose_mixamo.glb) · [Live Demo](https://gdyhy.github.io/Vibe-Coding/experiments/blender_3view_lab/viewer.html?model=commoner_tpose) |
 
 ---
 

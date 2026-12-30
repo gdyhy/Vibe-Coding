@@ -39,7 +39,7 @@
   <div class="model-switch">
     <a href="?model=house" data-model="house">北宋民居</a>
     <a href="?model=mouse" data-model="mouse">北宋老鼠</a>
-    <a href="?model=commoner" data-model="commoner">北宋平民女子(混元)</a>
+    <a href="?model=commoner_tpose" data-model="commoner_tpose">北宋平民女子</a>
   </div>
 </div>
 <div class="hud" id="morph-panel" hidden style="left:auto;right:16px;width:240px;">
@@ -192,7 +192,7 @@ window.addEventListener('resize', () => {
 
 const params = new URLSearchParams(window.location.search);
 const reqModel = params.get('model');
-const modelKey = reqModel === 'mouse' ? 'mouse' : (reqModel === 'commoner' ? 'commoner' : 'house');
+const modelKey = reqModel === 'mouse' ? 'mouse' : (reqModel === 'commoner_tpose' ? 'commoner_tpose' : 'house');
 const MODELS = {
   house: {
     url: './out/song_house.glb',
@@ -204,10 +204,10 @@ const MODELS = {
     title: '北宋民居风格老鼠 · R23（耳廓与全面精修）',
     loadText: '正在加载北宋老鼠模型 (mouse.glb)...',
   },
-  commoner: {
-    url: './out_commoner_hunyuan/song_commoner_mixamo.glb?v=m20',
-    title: '北宋平民女子 · 混元3D + Mixamo真实挥手（M20）',
-    loadText: '正在加载混元 3D + Mixamo 动捕模型 (song_commoner_mixamo.glb)...',
+  commoner_tpose: {
+    url: './out_tpose_commoner/song_tpose_mixamo.glb?v=t4',
+    title: '北宋平民女子 · 窄袖 90° T-Pose + Mixamo 动作（T4 自然放松站姿版）',
+    loadText: '正在加载窄袖 T-Pose + Mixamo 动捕模型 (song_tpose_mixamo.glb)...',
   },
 };
 const activeModel = MODELS[modelKey];
@@ -244,8 +244,9 @@ loader.load(
     root.updateMatrixWorld(true);
 
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    baseRadius = modelKey === 'commoner' ? Math.max(sphere.radius * 2.5, 2.2) : Math.max(sphere.radius * 2.4, 4);
-    baseTargetY = size.y * (modelKey === 'commoner' ? 0.54 : 0.45);
+    const isCharacter = modelKey === 'commoner_tpose';
+    baseRadius = isCharacter ? Math.max(sphere.radius * 2.5, 2.2) : Math.max(sphere.radius * 2.4, 4);
+    baseTargetY = size.y * (isCharacter ? 0.54 : 0.45);
     orbit.radius = baseRadius;
     orbit.target.set(0, baseTargetY, 0);
     updateCamera();
@@ -257,7 +258,7 @@ loader.load(
     root.traverse((obj) => {
       if (obj.isMesh && obj.morphTargetDictionary) {
         allMorphMeshes.push(obj);
-        const visibleKeys = Object.keys(obj.morphTargetDictionary).filter((k) => !k.startsWith('Elbow'));
+        const visibleKeys = Object.keys(obj.morphTargetDictionary).filter((k) => !/^(Elbow|IdleSleeveClearance|WaveDQS|WalkStride|WaveArmFix|WalkSkirtFix)/.test(k));
         if (visibleKeys.length > 0) {
           morphMeshes.push(obj);
           visibleKeys.forEach((k) => morphNames.add(k));

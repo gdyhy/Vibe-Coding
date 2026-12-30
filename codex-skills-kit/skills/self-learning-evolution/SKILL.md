@@ -29,3 +29,12 @@ description: AI 主动联网搜索吸取全网/开源社区实战经验、2次�
 4. **自维护与技能进化（Prune & Promote）**
    - 定期运行 `python "$S\scripts\memory.py" prune --days 90 --apply` 将长期零命中的冷门条目归档至 `archive.jsonl`；
    - 运行 `python "$S\scripts\memory.py" promote --min-hits 3` 找出高频黄金经验，提炼升格进对应专项 Skill（如 `ai-3d-production`、`multi-agent-orchestrator`）并同步 C/E 双端。
+5. **Skill 质量与打包门禁（吸收自 `Skill Creator` & `Agensi`）**
+   - **正反例触发测试台**：编写或修改 `SKILL.md` 的 `description` 后，用 2–3 条“应该触发的正例”和 2–3 条“不应触发的反例”自测边界，避免过度触发；复杂细节拆入 `references/` 做渐进式披露。
+   - **Skill Pack 打包规范**：对外分发（如 Agensi.io）时，确保每个 `SKILL.md` 首行包含完整 `---` YAML frontmatter（`name` 仅小写字母/数字/连字符 + `description`），严禁夹带二进制可执行文件、`node_modules`、`venv` 或 `.DS_Store`。
+
+## 真学习硬门槛（防“假学习 / 抄口号 / 学用脱节”）
+
+1. **对症下药，只学代码级/原理级方案**：明确区分“流程管理规范”与“技术排障方案”，技术卡点必须深挖底层源码、`references/`、具体 API 或开源脚本，严禁拿空泛流程口号充数。
+2. **深读到底，禁看摘要交差**：克隆/检索到高价值仓库时，必须直读核心实现文件或底层技术文档，不得停留在 README / 顶层目录概述。
+3. **先最小实测（POC）验证真有效，再沉淀与换路**：学到方案后必须先对当前问题跑最小实测（POC），确认指标/视觉效果**真实提升**后再写入记忆库与 Skill；未验证有效的“心得”禁止写入，且学完新路线后严禁回头继续在已证伪的旧脚本里微调参数。

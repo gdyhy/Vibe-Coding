@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "count": 3,
+  "count": 8,
   "items": [
     {
       "id": "3d_three_tier_strategy",
@@ -53,6 +53,92 @@
       "hits": 1,
       "updated": "2026-12-21",
       "last_used": "2026-12-26"
+    },
+    {
+      "id": "inverse-lbs-dqs-corrective-shapekey",
+      "domain": "3d",
+      "tags": [
+        "blender",
+        "gltf",
+        "threejs",
+        "dqs",
+        "corrective-smooth",
+        "shapekey"
+      ],
+      "goal": "在 Three.js 原生 LBS 中零 Shader 复现 Blender DQS + CorrectiveSmooth 无塌陷变形",
+      "steps": "1) Blender 开启 DQS 与 CorrectiveSmooth(rest_source='ORCO', 勿用未绑定 BIND); 2) 峰值动作帧反解 delta = M_lbs^-1 @ V_target - V_rest 存为原生 glTF Shape Key 随动作关键帧导出",
+      "source": "web+local_verified",
+      "confidence": "high",
+      "hits": 0,
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "sever-fused-armpit-bridge-edges",
+      "domain": "3d",
+      "tags": [
+        "hunyuan3d",
+        "bmesh",
+        "armpit",
+        "sleeve",
+        "uv-projection"
+      ],
+      "goal": "彻底切断 AI 单壳穿衣人物手臂与衣身之间的焊死共享边",
+      "steps": "1) 蒙皮前在 Z<1.175m 处物理切断袖子与衣身共享边(assert bridge_edges==0); 2) bmesh 封口+平滑+邻近布料 UV 投射防黑面; 3) 严格隔离切口上下权重",
+      "source": "web+local_verified",
+      "confidence": "high",
+      "hits": 0,
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "two-sided-radial-envelope-wave-arm",
+      "domain": "3d",
+      "tags": [
+        "blender",
+        "wavedqs",
+        "radial-envelope",
+        "clavicle",
+        "waving"
+      ],
+      "goal": "消除 AI 单壳网格抬手挥手时的大臂压扁与局部鼓包",
+      "steps": "1) 提高锁骨上旋至 18°、舒展屈肘至 56-58°; 2) 在 WaveDQS 中对大臂施加双向半径包络 [r_min, r_max] 同时收掉鼓包与瘪陷，再做 20 次拉普拉斯平滑",
+      "source": "web+local_verified",
+      "confidence": "high",
+      "hits": 0,
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "high-pass-wrinkle-preserving-sleeve-fairing",
+      "domain": "3d",
+      "tags": [
+        "blender",
+        "high-pass",
+        "wrinkles",
+        "elbow",
+        "shoulder"
+      ],
+      "goal": "在消除骨骼形变鼓包与肩部台阶的同时完整保留 4K 布料褶皱",
+      "steps": "1) S_low = laplacian_smooth(V_dqs, 10), D_detail = V_dqs - S_low; 2) 仅对 S_low 做肩线桥接、双向半径包络与腋下平滑得 S_clean; 3) 回注 V_target = S_clean + 0.90*D_detail(切口处阻尼为0)",
+      "source": "web+local_verified",
+      "confidence": "high",
+      "hits": 0,
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "slim-tpose-hunyuan-obj-mixamo-4k",
+      "domain": "3d",
+      "tags": [
+        "tpose",
+        "hunyuan",
+        "mixamo",
+        "obj",
+        "4k"
+      ],
+      "goal": "从零制作零腋下粘连、可直接套用Mixamo挥手动作的写实古装3D角色",
+      "steps": "Google Flow纯文本生成修身窄袖严格90度T-Pose正面单图->混元3D单图生成高模->Blender减面45k导出无贴图纯几何OBJ避开Mixamo Verold 500报错->Mixamo自动绑骨下三动作FBX->Blender合NLA轨道并逐字节接回4K PBR贴图",
+      "source": "local_verified",
+      "confidence": "high",
+      "hits": 0,
+      "updated": "2026-12-30"
     }
   ]
 }

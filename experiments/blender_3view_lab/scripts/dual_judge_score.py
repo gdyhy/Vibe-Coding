@@ -126,7 +126,22 @@ SUGGESTIONS:
 SCORE: X.X/10.0
 """
 
-RUBRICS = {"arch": PROMPT_TEMPLATE, "organic": ORGANIC_PROMPT_TEMPLATE, "human": HUMAN_PROMPT_TEMPLATE, "rig": RIG_PROMPT_TEMPLATE}
+RUBRICS = {
+    "arch": PROMPT_TEMPLATE,
+    "organic": ORGANIC_PROMPT_TEMPLATE,
+    "human": HUMAN_PROMPT_TEMPLATE,
+    "rig": RIG_PROMPT_TEMPLATE,
+    "wave_arm": (
+        "Strict 10-point close-up QA rubric focusing EXCLUSIVELY on the WAVING RIGHT ARM in {render} "
+        "(front + oblique close-up; {ref} is costume reference). Start at 10.0; deduct per defect: "
+        "1) Shoulder-to-armpit & torso flank seam (0-35%): natural clavicle lift, zero jagged dent/scar; "
+        "2) Mid upper-arm sleeve thickness (35-70%): continuous uniform taper—penalize BOTH flat/pinched thin sections AND over-inflated balloon bulges; "
+        "3) Elbow bend & fold (70-100%): smooth natural flexion, zero angular kink or pinched crease; "
+        "4) Forearm-to-cuff & wrist transition: clean drape. "
+        "Cap <= 6.5 if severe ballooning, severe pinching, or jagged torn seam. "
+        "Output exact deductions per segment (0-35%, 35-70%, 70-100%, armpit seam) and end with SCORE: X.X/10."
+    ),
+}
 
 
 def _extract_score(text):
@@ -192,7 +207,7 @@ def main():
     ap.add_argument("render_img")
     ap.add_argument("--glb", default="", help="Path to exported .glb; deleted automatically if score < threshold")
     ap.add_argument("--threshold", type=float, default=8.5, help="Passing score threshold (default 8.5)")
-    ap.add_argument("--rubric", choices=["arch", "organic", "human", "rig"], default="arch", help="Scoring rubric")
+    ap.add_argument("--rubric", choices=["arch", "organic", "human", "rig", "wave_arm"], default="arch", help="Scoring rubric")
     ap.add_argument("--skip-codex", action="store_true", help="Skip external Codex judge")
     ap.add_argument("--skip-claude", action="store_true", help="Skip external Claude judge (paused)")
     args = ap.parse_args()

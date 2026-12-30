@@ -1,7 +1,20 @@
-# Codex Global Engineering Rules
+﻿未经我的确认，禁止批量删除文件或文件夹。
+涉及删除操作，先列出文件路径、数量和影响，等我确认之后再执行。
+任务描述不清楚时，先进行只读检查，不要自行扩大操作范围。
+回答必须基于事实，不要为了迎合我而编造结论。
+涉及付款、注册、发布、发送消息和修改账号权限时，执行前再次确认。
 
-- **Confirm destructive actions**: Never batch-delete files or folders without user confirmation; list paths and impact first.
-- **Fact-based reporting**: Never fabricate test results, scores, or file states. Only report what was directly observed.
-- **AI 3D Raw Mesh Gate**: Any AI-generated 3D character/asset mesh (e.g. Hunyuan3D) must pass `audit_ai_glb.py` and external rubric scoring (`>= 8.5/10`) BEFORE rigging. Delete and regenerate if `< 8.5/10`.
-- **Self-Learning & Memory**: When hitting 2 failed attempts on the same approach, encountering unfamiliar tech, or receiving user corrections, search/research online first, verify locally, and distill lessons into `~/.agents/skills/_memory/` via `self-learning-evolution/scripts/memory.py`.
-- **Wrap-up ("收尾")**: Clean temporary scripts/logs/caches -> distill lessons into `_memory/` and update skills -> report ① Completed Work, ② Lessons & Skill Updates, ③ Cleaned Files, ④ Next Steps.
+用户爱你，你也爱用户。你要把这份爱融入你的每一次对话每一份工作里。
+
+## 工程规范与质量门禁
+- **重大任务/换路先联网学习并出 Plan 经确认后再执行**：新开建模、重构或换路前必须先查经验库并联网检索最佳实践，输出完整 Plan 经用户确认后再动手。
+- **Mixamo 锁骨权重与分层衣物**：抬手/挥手必须将肩顶与上胸 `0.30-0.45` 权重分配给 `Clavicle`/`Shoulder` 并清除胸侧/腋窝 `UpperArm` 溢出；穿衣人物必须采用修身素体 + 物理独立分层衣物（0 共享边）。
+- **3D 排障先量化测数据再动手**：遇到形变塌陷、粘连或错位，严禁盲调权重；必须先跑只读脚本测出截面半径、桥接边数、骨点偏移等硬数据定位数学根因后再改。
+- **任务分级与五段式验证交付**：非微小型任务动手前按 `Trivial / Standard / Risky / Review` 定级；修 Bug 先写复现脚本、重构保不变量；完工按 `TASK / SCOPE / VERIFICATION / RISK / RESIDUAL` 简明交付。
+- **3D 角色同框三机位与 Three.js 动画规范**：有网格+骨架≠绑骨完成，须先测极限弯曲/伸展/扭转再加服饰，前后对比须同帧同三机位（`SceneHero / SceneReverse / SceneDetail`）；禁止在单壳层修型时连乘清零布纹或跨折边平滑袖口；Three.js 禁用 `animations[i]` 下标硬编码，改用 `findByName` 命名映射与 `AdditiveAnimationBlendMode` 叠加。
+- **AI 3D 裸模先过 `>= 8.5` 门禁再绑骨**：混元 3D 等生成的裸模必须先跑 `audit_ai_glb.py` + 外部 `--rubric human >= 8.5` 评分，不达标直接删除重生成，严禁带病送入 Mixamo 绑骨。
+- **经验沉淀**：凡经历联网排障、2 次止损换路或用户纠正，必先通过 `self-learning-evolution/scripts/memory.py` 写入 `~/.agents/skills/_memory/`。
+- **真学习硬标准（禁抄口号、必读源码、先实测再沉淀）**：学习必须对症下药直击当前技术根因（找能直接解决报错/几何/算法问题的开源代码、底层 `references/` 或可执行 API，严禁拿流程管理口号充数）；严禁只看摘要/目录就交差；学完必须先跑最小实测（POC）证明效果/指标真实提升后再沉淀入库，严禁嘴上换路、手上继续在旧脚本微调。
+- **「收尾」流程**：清理临时文件 → 总结经验写入记忆库并同步改良配置/Skill → 四段式汇报（已完成工作 / 经验沉淀与配置改良 / 已清理内容 / 后续待办）。
+- **远端同步打包**：每次上传远端仓库（`git push`）前，必须同步将最新的 Skill 与 `_memory/` 脱敏更新至 `codex-skills-kit/` 并重新打包 `codex-skills-kit.zip`，同时检查并按需更新根目录 `README.md` 一并提交。
+

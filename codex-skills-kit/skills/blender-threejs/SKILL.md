@@ -88,6 +88,10 @@ HTML 入口使用标准 `importmap`：
    ```
 2. **光照标配**：`HemisphereLight` + 开启 `castShadow` 的 `DirectionalLight`（`PCFSoftShadowMap`）+ 弱补光/轮廓光 + `ACESFilmicToneMapping`，立体感与 PBR 材质高光立刻出来。
 3. **多视角与手感**：支持一键切换相机视角（如斜 45° 战术视角 / 经典俯视 / 第三人称跟随），并在碰撞与受击中加入粒子碎屑、冲击波与轻微镜头震动。
+4. **Three.js 动画编排铁律（`AnimationMixer`）**：
+   - **命名查找替代数组下标**：严禁硬编码 `gltf.animations[0/1]`，必须用 `THREE.AnimationClip.findByName(clips, name)` 建立命名映射表。
+   - **动作切换与叠加**：移动/待机切换使用 `crossFadeTo`；呼吸/微颤等叠加工夫使用 `THREE.AdditiveAnimationBlendMode`；一次性动作开启 `clampWhenFinished = true`；加载时可用 `AnimationUtils.subclip` + `.optimize()` 裁剪冗余关键帧，模型离屏时暂停 `mixer.update(dt)`。
+5. **三机位诊断审计**：每次导出 `.glb` 前，除常规检查外，建议渲染 **3 个固定机位**（`SceneHero` 主视、`SceneReverse` 背面、`SceneDetail` 细节），并用新进程重开导出的 `.glb` 验证骨骼、材质与尺度无损。
 
 ---
 

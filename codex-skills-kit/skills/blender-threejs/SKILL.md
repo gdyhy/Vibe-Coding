@@ -214,3 +214,7 @@ HTML 入口使用标准 `importmap`：
     1. 先 `Merge by Distance (0.0001m)` + 清理非流形 + `Apply All Transforms`，并按目标网格实测关节点精确缩放对齐 `rig + donor`（严禁未缩放直接 `DATA_TRANSFER` 导致肩肘腕错位）；
     2. 袖子/躯干权重沿完整肩峰腋窝线隔离（严禁中途跳过），肩帽留 `4–5cm` 平滑过渡，长裙平滑混合 `pelvis/thigh/calf`（离线可叠 `Corrective Smooth (Preserve Volume)`）；
     3. **严禁手写 JS 假动作（2 轮止损）**：在 Three.js 中**严禁**用 `Math.sin` / 欧拉角 / 数学瞄准公式硬掰人物挥手、手指屈伸等复杂动作（极易导致肘部拧塌与手势畸变，连续 2 轮不达标立即止损），必须使用 **Mixamo / AccuRIG 自动绑骨 + 真实动捕片段（`THREE.AnimationMixer`）**；绑骨后须渲染 4 动作质检图（`Rest / Wave / Walk / Nod`）并在浏览器 WebGL（`viewer.html`）实测截屏，交由 `dual_judge_score.py --rubric rig` 接受 **外部 Codex + 外部 Claude 双裁判 10 分倒扣制审核**（`>= 8.5/10` 方可通过）。
+  - **Blender 5.3.1 动作槽 API 与导出回读双态门禁（吸收自 `EL4CTEO/blender-skills` 源码拆解）**：
+    1. **Action Slot / Channelbag 标准写法**：严禁硬编码 `act.layers[0].strips[0].channelbags[0]`，改用 `from bpy_extras import anim_utils` 的 `action_ensure_channelbag_for_slot(ad.action, ad.action_slot)`（只读检视用 `action_get_channelbag_for_slot`）与 `bag.fcurves.ensure(...)`；写关键帧前必须先调 `scene.frame_set(frame)`，多槽 NLA 显式指定 `strip.action_slot`，5.3.1 旋转模式转换可用 `pose_bone.convert_rotation_mode("QUATERNION", bake=False)`；
+    2. **`ok` / `pass` 双态分离 + 导出回读验收（Round-Trip）**：质检脚本必须区分执行状态 `ok` 与验收通过 `pass`（`--require-pass` 未通过退出码 `3`）；导出 `.glb` 后须在空场景重新导入核验面数、UV、尺寸与评估网格/关节偏差（如对比导出肘部与源模型首帧偏差），不轻信单向导出日志；
+    3. **分模式诊断出图**：排查轮廓用 `solid`、拓扑用 `wire`、分件边界用 `random`、贴图对位用 `material`，最终光影必须在真实 Cycles/WebGL 渲染中复核（Workbench 不评估完整着色器）。

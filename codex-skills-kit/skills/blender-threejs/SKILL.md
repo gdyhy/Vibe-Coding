@@ -218,3 +218,7 @@ HTML 入口使用标准 `importmap`：
     1. **Action Slot / Channelbag 标准写法**：严禁硬编码 `act.layers[0].strips[0].channelbags[0]`，改用 `from bpy_extras import anim_utils` 的 `action_ensure_channelbag_for_slot(ad.action, ad.action_slot)`（只读检视用 `action_get_channelbag_for_slot`）与 `bag.fcurves.ensure(...)`；写关键帧前必须先调 `scene.frame_set(frame)`，多槽 NLA 显式指定 `strip.action_slot`，5.3.1 旋转模式转换可用 `pose_bone.convert_rotation_mode("QUATERNION", bake=False)`；
     2. **`ok` / `pass` 双态分离 + 导出回读验收（Round-Trip）**：质检脚本必须区分执行状态 `ok` 与验收通过 `pass`（`--require-pass` 未通过退出码 `3`）；导出 `.glb` 后须在空场景重新导入核验面数、UV、尺寸与评估网格/关节偏差（如对比导出肘部与源模型首帧偏差），不轻信单向导出日志；
     3. **分模式诊断出图**：排查轮廓用 `solid`、拓扑用 `wire`、分件边界用 `random`、贴图对位用 `material`，最终光影必须在真实 Cycles/WebGL 渲染中复核（Workbench 不评估完整着色器）。
+  - **Agensi 高分免费 3D Skill 吸收沉淀（`Concept to 3D Character` / `Three.js Motion Orchestration` / `Anime Character Studio`）**：
+    1. **GLB 回读按空间坐标焊接查破洞**：glTF 导入会沿 UV/材质缝拆裂顶点，统计开放边界边前必须先按 3D 坐标焊接（position-weld），避免将正常 UV 接缝误报为网格破洞；
+    2. **Three.js 动作平滑与性能优化**：切换动作统一 `0.35s crossFadeTo`，单次动作设 `clampWhenFinished = true`，呼吸等微动用 `THREE.AdditiveAnimationBlendMode` 叠加；加载后调用一次 `clip.optimize()` 清理冗余关键帧，并在角色出视锥时暂停 `mixer.update(dt)`；
+    3. **留出角验证（Held-out Angle）与双向转盘**：建模参考 30°/60° 时留出 45° 角专做验收，防止局部视角过拟合导致斜角脸塌或远眼穿帮；转盘正反双向播放查不对称跳变。

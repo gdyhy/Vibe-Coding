@@ -222,3 +222,7 @@ HTML 入口使用标准 `importmap`：
     1. **GLB 回读按空间坐标焊接查破洞**：glTF 导入会沿 UV/材质缝拆裂顶点，统计开放边界边前必须先按 3D 坐标焊接（position-weld），避免将正常 UV 接缝误报为网格破洞；
     2. **Three.js 动作平滑与性能优化**：切换动作统一 `0.35s crossFadeTo`，单次动作设 `clampWhenFinished = true`，呼吸等微动用 `THREE.AdditiveAnimationBlendMode` 叠加；加载后调用一次 `clip.optimize()` 清理冗余关键帧，并在角色出视锥时暂停 `mixer.update(dt)`；
     3. **留出角验证（Held-out Angle）与双向转盘**：建模参考 30°/60° 时留出 45° 角专做验收，防止局部视角过拟合导致斜角脸塌或远眼穿帮；转盘正反双向播放查不对称跳变。
+  - **MCP Market / `skills.sh` 吸收沉淀（`conceptual-smooth-rigging` / `awesome-gamedev-agent-skills`）**：
+    1. **最难交互前置切片验证**：新角色或复杂动作先做最易穿模/塌陷的 4–8 秒（或极限关节帧）并用真实生产骨架 + 无剪辑揭示视角做视觉+技术双判，再做第二动作交叉复核，通过后再扩全流程；
+    2. **改网格前先解耦相机、姿态与体形**：单视角怪异或高光发僵时，先分离排查相机透视、姿态角度、法线/材质与几何体形（并明确区分 `requested / observed / inferred / authored` 四类属性来源），不盲目重切衣物；
+    3. **最小路由原则（Router-first）**：多技能协同优先按任务路由到最小必要子技能，避免无关上下文污染。

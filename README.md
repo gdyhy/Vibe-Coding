@@ -12,7 +12,7 @@
 ![Blender](https://img.shields.io/badge/Blender-5.x%20Headless%20bpy-EA7600?style=flat-square&logo=blender)
 ![Three.js](https://img.shields.io/badge/Three.js-0.170.0%20Offline-000000?style=flat-square&logo=three.js)
 
-[One-Click Install / 一键安装](#one-click-install--一键下载安装) · [Skills & Memory / 核心方法论](#skills--experience-memory--核心方法论清单) · [Workflow / 闭环工作流](#closed-loop-workflow--闭环工作流) · [3D Showcases / 效果展示](#3d-showcases--效果展示3-个开源模型)
+[One-Click Install / 一键安装](#one-click-install--一键下载安装) · [Skills & Memory / 核心方法论](#skills--experience-memory--核心方法论清单) · [Workflow / 闭环工作流](#closed-loop-workflow--闭环工作流) · [3D Showcases / 效果展示](#3d-showcases--效果展示3-个开源模型) · [Daily Radar / 每日情报榜](./docs/RADAR_REPORT.md)
 
 </div>
 
@@ -85,7 +85,17 @@ All 3 `.glb` models below are open-sourced under the MIT License—download dire
 .
 ├── codex-skills-kit.zip        # [1-Click Download] Drop-in Codex Skills & Memory bundle
 ├── codex-skills-kit/           # Source of the 4 Skills + _memory + AGENTS.md + installers
+├── docs/RADAR_REPORT.md        # [Auto-Updated Daily] GitHub AI-Skill & 3D-Automation Radar
+├── tools/github_radar.py       # Zero-dependency GitHub Search API radar script
 ├── experiments/                # 3D modeling, rigging & WebGL showcases
 ├── src/ & models/              # Offline Three.js base scene showcase
 └── LICENSE                     # MIT License
 ```
+
+---
+
+## Daily AI-Skill & 3D Radar / 每日开源情报榜
+
+Powered by [`tools/github_radar.py`](tools/github_radar.py) + GitHub Actions (`.github/workflows/radar.yml`), automatically tracking fast-growing open-source projects across **Agent Skills**, **Blender `bpy`/MCP**, **AI 3D Rigging**, and **Three.js WebGL**:
+
+- **[👉 View Latest Radar Report / 查看每日最新情报榜 (`docs/RADAR_REPORT.md`)](./docs/RADAR_REPORT.md)**
